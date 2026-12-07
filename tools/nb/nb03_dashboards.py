@@ -23,8 +23,8 @@ SELECT order_month, region, supplier, channel,
        MEASURE(net_revenue) AS net_revenue, MEASURE(cogs) AS cogs, MEASURE(cases_sold) AS cases_sold
 FROM {mv('sales_metrics')}
 GROUP BY ALL"""),
-    "otif": ("Fulfillment by month, region, supplier, DC", f"""
-SELECT delivery_month, region, supplier, distribution_center,
+    "otif": ("Fulfillment by month, region, DC", f"""
+SELECT delivery_month, region, distribution_center,
        MEASURE(delivered_lines) AS delivered_lines,
        MEASURE(otif_rate) * MEASURE(delivered_lines) AS otif_lines
 FROM {mv('fulfillment_metrics')}
@@ -79,7 +79,7 @@ layout = [
     widget("hdr", 0, 0, 3, 2, text=["## Commercial Overview", "Distribuidora Brasil · certified metric views · BRL"]),
     filter_widget("f_date", 3, {"kpi": "order_month", "otif": "delivery_month", "plan": "month"}, "Month", "filter-date-range-picker"),
     filter_widget("f_region", 4, {"kpi": "region", "otif": "region", "plan": "region", "top_customers": "region"}, "Region"),
-    filter_widget("f_supplier", 5, {"kpi": "supplier", "otif": "supplier", "top_customers": "supplier"}, "Supplier"),
+    filter_widget("f_supplier", 5, {"kpi": "supplier", "top_customers": "supplier"}, "Supplier"),
     counter("k_rev", 0, "kpi", "SUM(`net_revenue`)", "Net revenue (R$)"),
     counter("k_gm", 1, "kpi", "(SUM(`net_revenue`) - SUM(`cogs`)) / SUM(`net_revenue`)", "Gross margin %"),
     counter("k_cases", 2, "kpi", "SUM(`cases_sold`)", "Cases sold"),

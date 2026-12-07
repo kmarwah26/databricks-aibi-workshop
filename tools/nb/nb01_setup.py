@@ -56,7 +56,7 @@ print(f"✅ {CATALOG}.{SCHEMA} · warehouse '{warehouse.name}' · settings saved
 ("run", "./00_Config"),
 ("md", """
 ---
-## 2. Build the data (~2 minutes)
+## 2. Build the data
 **Distribuidora Brasil** is a fictional distributor. It sells **AB InBev**, **PepsiCo** and **Mondelez** products to ~5,000 Brazilian retailers from 7 distribution centres. The data covers Jan 2023 – Nov 2026, in BRL. It includes summer and Carnival beer peaks, Easter chocolate, a World Cup spike in 2026, late deliveries that vary by DC, and regions that miss their targets.
 
 {{img:01_data_model}}

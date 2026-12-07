@@ -8,8 +8,8 @@ Define the business metrics of *Distribuidora Brasil* once, in Unity Catalog, an
 | You build | From | Answers |
 |---|---|---|
 | `sales_metrics` | `sales` + `customers` + `products` | Net revenue, gross margin, cases, active customers, AOV, discount |
-| `plan_vs_actual_metrics` | `sales` + `sales_targets` | Target, attainment, gap by region and month |
-| `fulfillment_metrics` | `sales` (delivered lines) | Fill rate, OTIF, late deliveries, returns |
+| `plan_vs_actual_metrics` | `sales` + `sales_targets` | Actual, target and attainment by region and month |
+| `fulfillment_metrics` | `sales` (delivered lines) | OTIF, late deliveries |
 """),
 ("run", "./00_Config"),
 ("md", """
@@ -32,8 +32,8 @@ SELECT 'Finance: after discounts, cancelled excluded', ROUND(SUM(net_amount) / 1
 FROM sales WHERE year(order_date) = 2025 AND status <> 'Cancelled'
 """),
 ("md", """
-### Problem 2 · "Is the Nordeste behind plan, and why?"
-The regional director wants to know whether the Nordeste hit its Q1 2026 target, and whether a miss comes from **selling** too little or **delivering** badly. Answering means combining data at different grains:
+### Problem 2 · "Is the Northeast behind plan, and why?"
+The regional director wants to know whether the Northeast hit its Q1 2026 target, and whether a miss comes from **selling** too little or **delivering** badly. Answering means combining data at different grains:
 * sales: one row per **order line**;
 * targets: one row per **region × month**;
 * delivery performance: only **delivered** lines, judged against the promised date.
@@ -46,11 +46,11 @@ SELECT 'naive: targets joined onto sales lines' AS method, ROUND(SUM(t.target_ne
 FROM sales s
 JOIN customers c ON s.customer_key = c.customer_key
 JOIN sales_targets t ON t.region = c.region AND t.target_month = CAST(date_trunc('MONTH', s.order_date) AS DATE)
-WHERE c.region = 'Nordeste' AND s.status <> 'Cancelled' AND s.order_date BETWEEN DATE'2026-01-01' AND DATE'2026-03-31'
+WHERE c.region = 'Northeast' AND s.status <> 'Cancelled' AND s.order_date BETWEEN DATE'2026-01-01' AND DATE'2026-03-31'
 UNION ALL
 SELECT 'correct: targets at their own grain', ROUND(SUM(target_net_revenue) / 1e6, 1)
 FROM sales_targets
-WHERE region = 'Nordeste' AND target_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
+WHERE region = 'Northeast' AND target_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 """),
 ("md", """
 ---
@@ -63,7 +63,7 @@ Both problems have the same root cause: **every report re-implements the busines
 |---|---|---|---|
 | Three revenue numbers | Each team chooses its own filters and amounts | One `net_revenue` measure, with `filter: status <> 'Cancelled'` applied to every query | §3 `sales_metrics` |
 | Wrong ratios | Margin % averaged across brands or months | Measures are computed **at query time** for whatever grouping is asked | §3 `gross_margin_pct` |
-| Nordeste vs. plan | Targets fan out when joined to sales lines | Targets and actuals aligned at **region × month** inside the view | §4 `plan_vs_actual_metrics` |
+| Northeast vs. plan | Targets fan out when joined to sales lines | Targets and actuals aligned at **region × month** inside the view | §4 `plan_vs_actual_metrics` |
 | Sales or delivery? | OTIF rebuilt by hand in Excel | A logistics view on the same table, with OTIF defined once | §4 `fulfillment_metrics` |
 
 A metric view has **fields** (what you group and filter by) and **measures** (how you aggregate):
@@ -91,29 +91,16 @@ In the cells below, `create_metric_view("name", yaml)` runs exactly this stateme
 """),
 ("py", r'''
 SALES_METRICS_YAML = f"""
-# ── HEADER ────────────────────────────────────────────────────────────────────────────
-# version: the metric view spec version. 1.1 uses `fields:` (1.0 called them `dimensions:`).
-# comment: shown in Catalog Explorer and read by Genie. State the grain, the exclusions,
-#   the currency and the owner, so nobody has to guess what a number means.
 version: 1.1
 comment: "Certified sales KPIs. One row per order line. Excludes cancelled orders. Amounts in BRL. Owner: Commercial Analytics."
 
-# ── SOURCE = THE GRAIN ────────────────────────────────────────────────────────────────
-# One row of the source is the unit every measure aggregates: here, one order line.
-# The source can be a table, a view, another metric view, or a SQL query (see plan_vs_actual_metrics).
+# grain: one row per order line
 source: {FQ_PLAIN}.sales
 
-# ── FILTER ────────────────────────────────────────────────────────────────────────────
-# Applied to every query on this view, before any measure is computed. Business rules that
-# must never be forgotten (cancelled orders are not sales) belong here, not in each report.
+# applied to every query on this view
 filter: status <> 'Cancelled'
 
-# ── JOINS (star schema) ───────────────────────────────────────────────────────────────
-# Each join adds a dimension table under an alias (customer, product) that fields and
-# measures can reference. The default cardinality is many_to_one: each sales line matches
-# at most ONE customer and ONE product. The join key must be unique on the joined side,
-# otherwise rows are duplicated and every SUM is inflated (Deep Dive Part 2, fan-out).
-# `source.` refers to the sales table; the alias refers to the joined table.
+# star schema: each sales line matches one customer and one product
 joins:
   - name: customer
     source: {FQ_PLAIN}.customers
@@ -122,20 +109,14 @@ joins:
     source: {FQ_PLAIN}.products
     on: source.product_key = product.product_key
 
-# ── FIELDS: what users group and filter by ───────────────────────────────────────────
-# name:         snake_case identifier used in SQL (SELECT supplier ... GROUP BY ALL).
-# expr:         any SQL expression over the source or joined columns, including derived ones.
-# display_name: friendly label for dashboards and Genie. Not usable in SQL.
-# synonyms:     alternative words (Portuguese terms, jargon) that help Genie map questions.
+# what users group and filter by
 fields:
-  # time fields: derived from order_date, so users never write DATE_TRUNC themselves
   - name: order_month
     expr: DATE_TRUNC('MONTH', source.order_date)
     display_name: Order Month
   - name: order_year
     expr: YEAR(source.order_date)
     display_name: Order Year
-  # product hierarchy (from the product join): supplier > category > brand
   - name: supplier
     expr: product.supplier
     display_name: Supplier
@@ -147,7 +128,6 @@ fields:
   - name: category
     expr: product.category
     display_name: Category
-  # customer and geography attributes (from the customer join): region > state
   - name: channel
     expr: customer.channel
     display_name: Customer Channel
@@ -159,26 +139,18 @@ fields:
   - name: state
     expr: customer.state_name
     display_name: State
-  # operational attribute that lives on the fact itself
   - name: distribution_center
     expr: source.distribution_center
     display_name: Distribution Center
     synonyms: ['DC', 'CD']
 
-# ── MEASURES: how values are aggregated ───────────────────────────────────────────────
-# A measure is an aggregate expression. It is evaluated at QUERY TIME for whatever fields
-# the user groups by, so the same definition is right per month, per region or in total.
-# Query it with MEASURE(name). It can't be selected bare, and SELECT * doesn't work.
+# aggregations, computed at query time for whatever is grouped
 measures:
-  # base (atomic) measures: one aggregate over source columns
   - name: net_revenue
     expr: SUM(source.net_amount)
     display_name: Net Revenue
-    # measure-level comment: the business definition, shown in tooltips and used by Genie
     comment: "Value after discounts in BRL, cancelled orders excluded."
     synonyms: ['revenue', 'sales', 'faturamento', 'receita']
-    # format controls DISPLAY only (dashboards, Genie, Catalog Explorer); SQL returns raw numbers.
-    # compact abbreviation shows R$ 1.2M instead of R$ 1,234,567.89
     format:
       type: currency
       currency_code: BRL
@@ -193,8 +165,6 @@ measures:
     expr: SUM(source.quantity_cases)
     display_name: Cases Sold
     synonyms: ['volume', 'caixas']
-  # distinct counts are NOT additive: monthly active customers don't sum to the yearly number.
-  # Defining them as measures means they are always recounted at the requested grain.
   - name: order_count
     expr: COUNT(DISTINCT source.order_key)
     display_name: Orders
@@ -203,13 +173,11 @@ measures:
     display_name: Active Customers
     synonyms: ['positivacao', 'buying customers']
 
-  # composed measures reuse other measures with MEASURE(). Each formula is written once, and
-  # ratios are computed from totals (sum / sum), never as an average of row-level ratios.
+  # composed measures reuse other measures with MEASURE()
   - name: gross_margin_pct
     expr: (MEASURE(net_revenue) - MEASURE(cogs)) / MEASURE(net_revenue)
     display_name: Gross Margin %
     synonyms: ['margin', 'margem']
-    # percentage format: 0.274 is displayed as 27.4%
     format:
       type: percentage
   - name: discount_rate
@@ -250,10 +218,10 @@ WHERE order_year = 2025
 GROUP BY ALL ORDER BY net_revenue DESC
 """),
 ("sql", """
--- Same view, different grain: monthly beer revenue in the Nordeste (summer & Carnival peaks)
+-- Same view, different grain: monthly beer revenue in the Northeast (summer & Carnival peaks)
 SELECT order_month, MEASURE(net_revenue) AS net_revenue, MEASURE(cases_sold) AS cases
 FROM IDENTIFIER(sales_mv)
-WHERE category = 'Beer' AND region = 'Nordeste' AND order_year = 2025
+WHERE category = 'Beer' AND region = 'Northeast' AND order_year = 2025
 GROUP BY ALL ORDER BY order_month
 """),
 ("sql", """
@@ -310,9 +278,6 @@ measures:
     display_name: Target Attainment
     format:
       type: percentage
-  - name: revenue_gap
-    expr: MEASURE(actual_revenue) - MEASURE(target_revenue)
-    display_name: Gap to Target
 """
 create_metric_view("plan_vs_actual_metrics", PLAN_VS_ACTUAL_YAML)
 '''),
@@ -330,16 +295,13 @@ Filtered to delivered lines, it measures how well we served customers.
 ("py", r'''
 FULFILLMENT_YAML = f"""
 version: 1.1
-comment: "Certified fulfilment KPIs. One row per delivered order line. Owner: Logistics."
+comment: "Certified delivery KPIs. One row per delivered order line. Owner: Logistics."
 source: {FQ_PLAIN}.sales
 filter: status = 'Delivered'
 joins:
   - name: customer
     source: {FQ_PLAIN}.customers
     on: source.customer_key = customer.customer_key
-  - name: product
-    source: {FQ_PLAIN}.products
-    on: source.product_key = product.product_key
 fields:
   - name: delivery_month
     expr: DATE_TRUNC('MONTH', source.delivery_date)
@@ -348,21 +310,11 @@ fields:
   - name: distribution_center
     expr: source.distribution_center
     synonyms: ['DC', 'CD']
-  - name: carrier
-    expr: source.carrier
-    synonyms: ['transportadora']
-  - name: supplier
-    expr: product.supplier
   - name: region
     expr: customer.region
 measures:
   - name: delivered_lines
     expr: COUNT(1)
-  - name: fill_rate
-    expr: SUM(source.delivered_cases) / SUM(source.quantity_cases)
-    display_name: Fill Rate
-    format:
-      type: percentage
   - name: otif_rate
     expr: COUNT_IF(source.delivery_date <= source.promised_date AND source.delivered_cases = source.quantity_cases) / COUNT(1)
     display_name: OTIF
@@ -376,20 +328,11 @@ measures:
     synonyms: ['atraso']
     format:
       type: percentage
-  - name: avg_lead_time_days
-    expr: AVG(DATEDIFF(source.delivery_date, source.order_date))
-    display_name: Avg Lead Time (days)
-  - name: return_rate
-    expr: SUM(source.returned_cases) / SUM(source.delivered_cases)
-    display_name: Return Rate
-    format:
-      type: percentage
 """
 create_metric_view("fulfillment_metrics", FULFILLMENT_YAML)
 '''),
 ("sql", """
-SELECT distribution_center, ROUND(MEASURE(otif_rate) * 100, 1) AS otif_pct, ROUND(MEASURE(late_rate) * 100, 1) AS late_pct,
-       ROUND(MEASURE(fill_rate) * 100, 1) AS fill_pct, ROUND(MEASURE(avg_lead_time_days), 1) AS lead_days
+SELECT distribution_center, ROUND(MEASURE(otif_rate) * 100, 1) AS otif_pct, ROUND(MEASURE(late_rate) * 100, 1) AS late_pct
 FROM IDENTIFIER(fulfillment_mv)
 WHERE delivery_year = 2026
 GROUP BY ALL ORDER BY otif_pct
@@ -422,20 +365,27 @@ SELECT (SELECT MEASURE(net_revenue) FROM IDENTIFIER(sales_mv))                  
 SELECT MEASURE(net_revenue) / 1e6 AS net_revenue_2025_brl_m FROM IDENTIFIER(sales_mv) WHERE order_year = 2025
 """),
 ("md", """
-**Problem 2:** the Nordeste's Q1 2026 result against target and its delivery performance, each from its certified view and each at the right grain.
+**Problem 2:** the Northeast's Q1 2026 result against target and its delivery performance, each from its certified view and each at the right grain.
 """),
 ("sql", """
 SELECT 'Q1 2026 target attainment' AS kpi, ROUND(MEASURE(attainment) * 100, 1) AS pct
-FROM IDENTIFIER(plan_vs_actual_mv) WHERE region = 'Nordeste' AND quarter = '2026-Q1'
+FROM IDENTIFIER(plan_vs_actual_mv) WHERE region = 'Northeast' AND quarter = '2026-Q1'
 UNION ALL
 SELECT 'Q1 2026 OTIF', ROUND(MEASURE(otif_rate) * 100, 1)
-FROM IDENTIFIER(fulfillment_mv) WHERE region = 'Nordeste' AND delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
+FROM IDENTIFIER(fulfillment_mv) WHERE region = 'Northeast' AND delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 UNION ALL
 SELECT 'Q1 2026 OTIF, all regions', ROUND(MEASURE(otif_rate) * 100, 1)
 FROM IDENTIFIER(fulfillment_mv) WHERE delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 """),
 ("md", """
-The Nordeste reached about **96%** of its Q1 target, and its OTIF is about **4.5 points below** the company average. So the gap isn't only commercial: deliveries out of **CD Recife** (see the OTIF-by-DC query in §4) are part of the story. Two certified views answered it in seconds, with no spreadsheet reconciliation.
+The Northeast reached about **97%** of its Q1 target, and its OTIF is about **4.5 points below** the company average. So the gap isn't only commercial: deliveries out of **CD Recife** (see the OTIF-by-DC query in §4) are part of the story. Two certified views answered it in seconds, with no spreadsheet reconciliation.
+"""),
+("md", """
+---
+## 7. Limits to design around
+Metric views are powerful, but a few rules shape how you model them. Each card shows the limit and the usual way around it.
+
+{{img:01_mv_limits}}
 """),
 ("md", """
 {{img:01_mv_lifecycle}}

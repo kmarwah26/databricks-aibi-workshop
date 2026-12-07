@@ -61,7 +61,7 @@ GUIDE_LABEL = {**{f"{n:02d}" if n < 8 else "12": f"Deep Dive Part {n}" for _, n 
                "08": "04 appendix", "09": "05 appendix", "10": "06 appendix", "11": "07 appendix"}
 DEEP_DIVE_INTRO = """
 # Metric Views — Deep Dive (reference)
-Everything beyond the 40-minute session, in one place. Run the config cell first. After that, each **Part** is independent: jump to what you need, or run top to bottom (~10 min). Parts reuse the metric views built in `02_Metric_Views`.
+Everything beyond the main session, in one place. Run the config cell first. After that, each **Part** is independent: jump to what you need, or run top to bottom. Parts reuse the metric views built in `02_Metric_Views`.
 
 | Part | Topic |
 |---|---|

@@ -121,7 +121,7 @@ def agenda():
         ("1 · Metric Views", 40, BLUE_L, BLUE, "Business problems · semantic layer · MEASURE() · certified views"),
         ("1b · Domains & Pages", 10, BLUE_L, BLUE, "Your own Discover domains, tagged views and draft Pages"),
         ("2 · AI/BI Dashboards", 25, GREEN_L, GREEN, "Design · interactivity · publishing"),
-        ("3 · Genie self-service", 35, PURPLE_L, PURPLE, "Genie Agents on metric views · context · benchmarks · operations"),
+        ("3 · Genie self-service", 35, PURPLE_L, PURPLE, "One Genie Agent on the metric views · best practices · benchmarks"),
         ("4 · Databricks Apps", 25, AMBER_L, AMBER, "Use cases · build/deploy · auth · operations"),
         ("Wrap-up & next steps", 5, SLATE_L, NAVY, ""),
     ]
@@ -133,8 +133,6 @@ def agenda():
         b.append(T(64, y + (23 if sub else 32), name, 16, "bold", "start", NAVY))
         if sub:
             b.append(T(64, y + 42, sub, 12.5, "normal", "start", GRAY))
-        b.append(rect(820, y + 16, 220 * mins / 40, 20, col, "none", rx=4))   # longest bar ends before the label
-        b.append(T(1140, y + 32, f"{mins} min", 14, "bold", "end", col))
         y += 62
     return doc(1200, y + 20, "".join(b), "Workshop agenda")
 
@@ -290,14 +288,14 @@ def domains_pages():
     b.append(T(60, 108, "Discover  ›  Browse by domain  ›  AIBI Workshop", 15, "bold", "start", WHITE))
     b.append(T(1140, 108, "domain = governed tag", 12.5, "normal", "end", "#CFE0E5"))
     cols = [("Sales", "AIBI Workshop/Sales", BLUE, BLUE_L,
-             ["sales_metrics  ✔ certified", "sales_trends", "abinbev_sales_metrics"],
-             ["Net Revenue", "Gross Margin %"], ["Genie: Commercial Performance", "Dashboard: Commercial Overview"]),
+             ["sales_metrics  ✔ certified"],
+             ["Net Revenue"], ["Genie: Distribuidora Brasil Analyst", "Dashboard: Commercial Overview"]),
             ("Finance", "AIBI Workshop/Finance", PURPLE, PURPLE_L,
-             ["plan_vs_actual_metrics  ✔", "receivables_metrics"],
-             ["Target Attainment"], ["Genie: Commercial Performance"]),
+             ["plan_vs_actual_metrics  ✔ certified"],
+             ["Target Attainment"], ["Genie: Distribuidora Brasil Analyst"]),
             ("Supply Chain", "AIBI Workshop/Supply Chain", AMBER, AMBER_L,
              ["fulfillment_metrics  ✔ certified"],
-             ["OTIF"], ["Genie: Supply Chain Ops"])]
+             ["OTIF"], ["Genie: Distribuidora Brasil Analyst"])]
     for i, (t, tag, c, f, mvs, pages, cons) in enumerate(cols):
         x = 40 + i * 380
         b.append(rect(x, 140, 360, 380, f, c, rx=12, sw=2))
@@ -884,6 +882,51 @@ def powerbi():
 
 
 D["01_powerbi"] = powerbi
+
+
+# =============================================================================
+# 01 - metric view limits to design around
+# =============================================================================
+def mv_limits():
+    cards = [
+        ("One source = one grain", RED, RED_L,
+         "Each view has a single source.\nJoining a coarser fact (monthly targets)\nonto a finer one (order lines) repeats\nit on every row: SUM is inflated.",
+         "Bring both facts to the shared grain in\na SQL source (plan_vs_actual_metrics),\nor build one view per fact."),
+        ("Joins hang off the source", AMBER, AMBER_L,
+         "Joins are many_to_one by default: the\nkey must be unique on the joined side.\nColumns from a one_to_many join\ncan't be fields.",
+         "Test join keys in CI (duplicates,\nmissing matches). Group by the\nsource's own columns."),
+        ("Query rules", BLUE, BLUE_L,
+         "Measures need MEASURE() and a\nGROUP BY. No SELECT *. Filter\nmeasures with HAVING, not WHERE.\nUse names, not display names.",
+         "Teach the pattern once:\nSELECT field, MEASURE(m)\nFROM view GROUP BY ALL"),
+        ("Results aren't additive", PURPLE, PURPLE_L,
+         "A query result is just numbers:\naveraging its ratios or summing its\ndistinct counts downstream gives a\nwrong total.",
+         "Ask the metric view for the total at\nthe grain you need instead of\nre-aggregating its output."),
+        ("Materialization has limits", GREEN, GREEN_L,
+         "Not with row filters, column masks,\ncurrent_user() or parameters. Serves\nthe last refresh. Composed measures\nmay not be served from it.",
+         "Cluster the source table first.\nMaterialize only heavy, repeated\ngroupings of atomic measures."),
+        ("Runtime-dependent features", NAVY, SLATE_L,
+         "Window offset, composed views,\ncertification tags and materialization\nneed a recent runtime.",
+         "Use serverless or DBR 17.3 LTS+,\nand dry-run the notebooks on the\nevent workspace."),
+    ]
+    b = []
+    W, H, X0, Y0, GX, GY = 360, 300, 40, 90, 20, 20
+    for i, (title, col, fill, limit, fix) in enumerate(cards):
+        x = X0 + (i % 3) * (W + GX)
+        y = Y0 + (i // 3) * (H + GY)
+        b.append(rect(x, y, W, H, WHITE, col, rx=10))
+        b.append(f'<rect x="{x}" y="{y}" width="{W}" height="44" rx="10" fill="{fill}"/>')
+        b.append(f'<rect x="{x}" y="{y + 34}" width="{W}" height="10" fill="{fill}"/>')
+        b.append(f'<rect x="{x}" y="{y}" width="6" height="{H}" fill="{col}"/>')
+        b.append(T(x + 22, y + 29, title, 16.5, "bold", "start", col))
+        b.append(T(x + 22, y + 72, "LIMIT", 11, "bold", "start", GRAY))
+        b.append(T(x + 22, y + 92, limit, 13, "normal", "start", NAVY))
+        b.append(f'<line x1="{x + 22}" y1="{y + 180}" x2="{x + W - 22}" y2="{y + 180}" stroke="{LGRAY}" stroke-width="1"/>')
+        b.append(T(x + 22, y + 204, "DESIGN AROUND IT", 11, "bold", "start", GREEN))
+        b.append(T(x + 22, y + 224, fix, 13, "normal", "start", NAVY))
+    return doc(1200, Y0 + 2 * H + GY + 30, "".join(b), "Metric views: limits to design around")
+
+
+D["01_mv_limits"] = mv_limits
 
 
 if __name__ == "__main__":

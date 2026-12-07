@@ -56,7 +56,7 @@ print(f"✅ app source written to {APP_DIR}")
 ("md", """
 ---
 ## 3. Deploy the app
-This cell creates the app with a SQL warehouse resource and the `sql` user scope. It then grants the app's service principal only what it needs and deploys the code (~3–5 minutes).
+This cell creates the app with a SQL warehouse resource and the `sql` user scope. It then grants the app's service principal only what it needs and deploys the code. This takes a few minutes.
 """),
 ("py", r'''
 import time
@@ -128,6 +128,6 @@ Open the URL, accept the permission prompt, pick a region and supplier, and subm
 | Genie | Pilot one Genie Agent with 5 users and 10 benchmarks |
 | Apps | Validate one app idea with 3–5 users |
 
-🧹 **Clean up:** delete your app (*Compute → Apps*), your Genie Agents and dashboard, remove your `AIBI Workshop (<you>)` domains and draft Pages, then run `DROP SCHEMA <catalog>.<schema> CASCADE`.
+🧹 **Clean up:** delete your app (*Compute → Apps*), your Genie Agent and dashboard, remove your `AIBI Workshop (<you>)` domains and draft Pages, then run `DROP SCHEMA <catalog>.<schema> CASCADE`.
 """),
 ]

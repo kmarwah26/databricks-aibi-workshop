@@ -61,15 +61,15 @@ def statements(FQ):
 
     ("stg_states", f"""
     SELECT * FROM VALUES
-      ('SP','Sao Paulo','Sudeste',22.0,1,2),('RJ','Rio de Janeiro','Sudeste',9.0,3,2),('MG','Minas Gerais','Sudeste',10.0,2,2),
-      ('ES','Espirito Santo','Sudeste',2.0,2,3),('PR','Parana','Sul',6.0,4,3),('SC','Santa Catarina','Sul',4.0,4,3),
-      ('RS','Rio Grande do Sul','Sul',6.0,4,3),('BA','Bahia','Nordeste',6.0,5,4),('PE','Pernambuco','Nordeste',4.0,5,3),
-      ('CE','Ceara','Nordeste',4.0,5,4),('MA','Maranhao','Nordeste',2.0,5,5),('PB','Paraiba','Nordeste',1.5,5,4),
-      ('RN','Rio Grande do Norte','Nordeste',1.5,5,4),('AL','Alagoas','Nordeste',1.0,5,4),('SE','Sergipe','Nordeste',1.0,5,4),
-      ('PI','Piaui','Nordeste',1.0,5,5),('GO','Goias','Centro-Oeste',3.5,6,2),('DF','Distrito Federal','Centro-Oeste',2.0,6,2),
-      ('MT','Mato Grosso','Centro-Oeste',2.0,6,4),('MS','Mato Grosso do Sul','Centro-Oeste',1.5,6,4),('TO','Tocantins','Norte',0.7,6,5),
-      ('PA','Para','Norte',3.0,7,5),('AM','Amazonas','Norte',2.0,7,3),('RO','Rondonia','Norte',0.8,7,6),
-      ('AC','Acre','Norte',0.4,7,7),('AP','Amapa','Norte',0.3,7,7),('RR','Roraima','Norte',0.3,7,7)
+      ('SP','Sao Paulo','Southeast',22.0,1,2),('RJ','Rio de Janeiro','Southeast',9.0,3,2),('MG','Minas Gerais','Southeast',10.0,2,2),
+      ('ES','Espirito Santo','Southeast',2.0,2,3),('PR','Parana','South',6.0,4,3),('SC','Santa Catarina','South',4.0,4,3),
+      ('RS','Rio Grande do Sul','South',6.0,4,3),('BA','Bahia','Northeast',6.0,5,4),('PE','Pernambuco','Northeast',4.0,5,3),
+      ('CE','Ceara','Northeast',4.0,5,4),('MA','Maranhao','Northeast',2.0,5,5),('PB','Paraiba','Northeast',1.5,5,4),
+      ('RN','Rio Grande do Norte','Northeast',1.5,5,4),('AL','Alagoas','Northeast',1.0,5,4),('SE','Sergipe','Northeast',1.0,5,4),
+      ('PI','Piaui','Northeast',1.0,5,5),('GO','Goias','Central-West',3.5,6,2),('DF','Distrito Federal','Central-West',2.0,6,2),
+      ('MT','Mato Grosso','Central-West',2.0,6,4),('MS','Mato Grosso do Sul','Central-West',1.5,6,4),('TO','Tocantins','North',0.7,6,5),
+      ('PA','Para','North',3.0,7,5),('AM','Amazonas','North',2.0,7,3),('RO','Rondonia','North',0.8,7,6),
+      ('AC','Acre','North',0.4,7,7),('AP','Amapa','North',0.3,7,7),('RR','Roraima','North',0.3,7,7)
     AS t(state_code, state_name, region, customer_weight, dc_key, lead_time_days)"""),
 
     ("stg_cities", f"""
@@ -87,14 +87,14 @@ def statements(FQ):
 
     ("stg_distribution_centers", f"""
     SELECT * FROM VALUES
-      (1,'CD Jundiai','Jundiai','SP','Sudeste',0.05),(2,'CD Contagem','Contagem','MG','Sudeste',0.07),
-      (3,'CD Duque de Caxias','Duque de Caxias','RJ','Sudeste',0.09),(4,'CD Curitiba','Curitiba','PR','Sul',0.05),
-      (5,'CD Recife','Recife','PE','Nordeste',0.11),(6,'CD Goiania','Goiania','GO','Centro-Oeste',0.08),
-      (7,'CD Manaus','Manaus','AM','Norte',0.17)
+      (1,'CD Jundiai','Jundiai','SP','Southeast',0.05),(2,'CD Contagem','Contagem','MG','Southeast',0.07),
+      (3,'CD Duque de Caxias','Duque de Caxias','RJ','Southeast',0.09),(4,'CD Curitiba','Curitiba','PR','South',0.05),
+      (5,'CD Recife','Recife','PE','Northeast',0.11),(6,'CD Goiania','Goiania','GO','Central-West',0.08),
+      (7,'CD Manaus','Manaus','AM','North',0.17)
     AS t(dc_key, dc_name, dc_city, dc_state, dc_region, base_late_rate)"""),
 
     ("stg_sales_reps", f"""
-    WITH r AS (SELECT region, n FROM VALUES ('Sudeste',16),('Sul',6),('Nordeste',9),('Centro-Oeste',5),('Norte',4) AS t(region, n)),
+    WITH r AS (SELECT region, n FROM VALUES ('Southeast',16),('South',6),('Northeast',9),('Central-West',5),('North',4) AS t(region, n)),
     s AS (SELECT region, slot FROM r LATERAL VIEW explode(sequence(0, n - 1)) x AS slot)
     SELECT row_number() OVER (ORDER BY region, slot) AS rep_key, region, slot,
            concat(element_at(array('Ana','Bruno','Carla','Diego','Eduarda','Felipe','Gabriela','Henrique','Isabela','Joao',
@@ -283,7 +283,7 @@ def statements(FQ):
       WHERE l.line_status <> 'Cancelled' GROUP BY 1, 2)
     SELECT r.region, mo.target_month,
            CAST(ROUND(CASE WHEN year(mo.target_month) = 2023 THEN a0.net * (0.97 + 0.10 * {u('r.region', 'mo.target_month')})
-                           ELSE ly.net * (CASE r.region WHEN 'Nordeste' THEN 1.24 WHEN 'Sudeste' THEN 1.17 ELSE 1.13 END + 0.08 * {u('r.region', 'mo.target_month')}) END, -3) AS DECIMAL(16,2)) AS target_net_revenue
+                           ELSE ly.net * (CASE r.region WHEN 'Northeast' THEN 1.24 WHEN 'Southeast' THEN 1.17 ELSE 1.13 END + 0.08 * {u('r.region', 'mo.target_month')}) END, -3) AS DECIMAL(16,2)) AS target_net_revenue
     FROM regions r CROSS JOIN months mo
     LEFT JOIN act a0 ON a0.region = r.region AND a0.m = mo.target_month
     LEFT JOIN act ly ON ly.region = r.region AND ly.m = add_months(mo.target_month, -12)"""),

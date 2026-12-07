@@ -34,7 +34,7 @@ w = WorkspaceClient()
 # Python cells use mv("sales_metrics") (catalog.schema.name) or mvq() (quoted for SQL DDL).
 # %sql cells use a SQL session variable per view, private to your session:  FROM IDENTIFIER(sales_mv)
 ME = re.sub(r"[^a-z0-9]+", "_", USER.split("@")[0].lower()).strip("_")
-METRIC_VIEWS = ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics", "sales_trends",
+METRIC_VIEWS = ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics",
                 "abinbev_sales_metrics", "customer_metrics", "receivables_metrics",
                 "g01_bad", "g02_fanout_wrong", "g03_time_cookbook", "g04_scenarios"]
 

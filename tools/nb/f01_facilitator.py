@@ -84,7 +84,7 @@ def ensure_tag_policy(key, desc):
 
 DESCRIPTIONS = {
     ROOT: "Metric views, dashboards, Genie Agents and business terms created in the AI/BI onsite workshop.",
-    f"{ROOT}/Sales": "Net revenue, margin, cases, active customers and supplier scorecards (sales_metrics, sales_trends, abinbev_sales_metrics).",
+    f"{ROOT}/Sales": "Net revenue, margin, cases, active customers and supplier scorecards (sales_metrics).",
     f"{ROOT}/Finance": "Plan vs. actual, targets and receivables (plan_vs_actual_metrics, receivables_metrics).",
     f"{ROOT}/Supply Chain": "OTIF, fill rate, late deliveries, returns and inventory (fulfillment_metrics, inventory_metrics).",
 }
@@ -132,7 +132,7 @@ if MODE == "cleanup":
     for _ in range(50):
         r = api("GET", "/api/2.0/genie/spaces", query={"page_size": 100, **({"page_token": tok} if tok else {})})
         for sp in r.get("spaces", []):
-            if sp.get("title", "").startswith(("Commercial Performance (", "Supply Chain Ops (")):
+            if sp.get("title", "").startswith("Distribuidora Brasil Analyst ("):
                 api("DELETE", f"/api/2.0/genie/spaces/{sp['space_id']}"); print("🗑️ genie", sp["title"])
         tok = r.get("next_page_token")
         if not tok:
