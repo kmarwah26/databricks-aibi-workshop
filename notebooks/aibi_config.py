@@ -2,7 +2,7 @@
 
 Loads the settings saved once by 01_Setup_and_Agenda from /Workspace/Users/<you>/.aibi_workshop/config.json,
 sets the current catalog/schema and provides helpers: sql, try_sql, create_metric_view, api, save_config,
-find_domain, pbi_check, ...  Nothing here asks for input.
+find_domain, setup_my_domains, ...  Nothing here asks for input.
 """
 from databricks.sdk.runtime import spark, dbutils, display  # notebook globals, available to this module
 import json, os, re, uuid
@@ -229,79 +229,6 @@ def require(*objects):
     missing = [o for o in objects if not spark.catalog.tableExists(mv(o) if o in METRIC_VIEWS else f"{FQ_PLAIN}.{o}")]
     if missing:
         raise Exception(f"Missing {missing} in {FQ_PLAIN}. Run 01_Setup_and_Agenda and 02_Metric_Views first.")
-
-
-_SQL_WORDS = {"filter", "where", "and", "or", "not", "in", "is", "null", "case", "when", "then", "else", "end", "as",
-              "distinct", "true", "false", "like", "ilike", "between", "interval", "date", "timestamp", "day", "days",
-              "month", "months", "year", "years", "over", "asc", "desc", "nulls", "first", "last", "rlike"}
-
-
-def metric_view_spec(view):
-    """Return the parsed YAML spec of a metric view in your schema."""
-    import yaml
-    ddl = spark.sql(f"SHOW CREATE TABLE {mvq(view)}").first()[0]
-    return yaml.safe_load(ddl.split("$$")[1])
-
-
-def pbi_check(view, show=True):
-    """Heuristic readiness check for 'Publish to Power BI' (Beta): which measures would be published or dropped."""
-    spec = metric_view_spec(view)
-    fields = spec.get("fields") or spec.get("dimensions") or []
-    field_names = {f.get("name") for f in fields if f.get("name")}
-    field_exprs = {re.sub(r"^source\.", "", str(f.get("expr", "")).strip()) for f in fields if f.get("name")}
-    params = {p["name"] for p in spec.get("parameters", []) or []}
-    src = str(spec.get("source", "")).strip()
-    src_is_mv = False
-    if re.fullmatch(r"[\w`]+\.[\w`]+\.[\w`]+", src):
-        c, s_, t = [x.strip("`") for x in src.split(".")]
-        src_is_mv = spark.sql(f"SELECT 1 FROM `{c}`.information_schema.tables WHERE table_schema = '{s_}' "
-                              f"AND table_name = '{t}' AND table_type = 'METRIC_VIEW'").count() > 0
-    measures = spec.get("measures", []) or []
-    names = [m.get("name") for m in measures]
-    status, deps = {}, {}
-    for m in measures:
-        name, expr, why = m.get("name") or "(unnamed)", str(m.get("expr", "")), []
-        if not m.get("name") or expr.strip().endswith("*"):
-            why.append("unnamed / wildcard measure")
-        if len(m.get("window") or []) > 1:
-            why.append("more than one window spec (e.g. YTD)")
-        e = re.sub(r"'[^']*'", "''", expr)
-        refs = re.findall(r"MEASURE\(\s*`?([\w ]+?)`?\s*\)", e, flags=re.I)
-        deps[name] = refs
-        if refs and src_is_mv:
-            why.append("MEASURE() over a source metric view")
-        e = re.sub(r"MEASURE\([^)]*\)", " ", e, flags=re.I)
-        for ident in re.findall(r"(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?![\w.])(?!\s*\()", e):
-            if ident.lower() in _SQL_WORDS:
-                continue
-            if ident in params:
-                why.append(f"reads parameter '{ident}'")
-                continue
-            parts = ident.split(".")
-            if parts[0] == "source" and len(parts) == 2:
-                col = parts[1]
-            elif len(parts) > 1:
-                why.append(f"reads joined/nested column '{ident}' (declare it as a field)")
-                continue
-            else:
-                col = parts[0]
-            if col not in field_names and col not in field_exprs:
-                why.append(f"input column '{col}' is not declared as a field")
-        status[name] = sorted(set(why))
-    changed = True
-    while changed:                      # measures built on dropped measures are dropped too
-        changed = False
-        for n, refs in deps.items():
-            if not status[n] and any(status.get(r) for r in refs):
-                status[n] = ["built on a dropped measure"]; changed = True
-    rows = [(view, n, "✅ publish" if not w_ else "❌ dropped", "; ".join(w_)) for n, w_ in status.items()]
-    if not field_names:
-        rows.insert(0, (view, "(view)", "❌ fails", "metric view has no dimensions/fields"))
-    if show:
-        ok = sum(r[2].startswith("✅") for r in rows)
-        print(f"{view}: {ok}/{len(rows)} measures publishable to Power BI")
-        display(spark.createDataFrame(rows, "metric_view STRING, measure STRING, result STRING, reason STRING"))
-    return rows
 
 
 print(f"user {USER} · catalog {CATALOG} · schema {SCHEMA} · warehouse {WAREHOUSE_ID}\n"

@@ -12,9 +12,9 @@ Breaks happen whenever the room needs them, so the agenda lists durations only.
 | Notebook | Module | Min |
 |---|---|---|
 | `01_Setup_and_Agenda` | Welcome, one-time setup, dataset | 5 |
-| `02_Metric_Views` | Business problems · semantic layer · MEASURE() · three certified views · certification · Power BI · reconciliation | 40 |
+| `02_Metric_Views` | Business problems · semantic layer · MEASURE() · three certified views · certification · reconciliation | 40 |
 | `02b_Domains_and_Pages` | Personal Discover domains, tagging, draft Pages (multi-user safe) | 10 |
-| `03_Metric_Views_Deep_Dive` | Reference: YAML, joins & grain, windows, composability, materialization, Power BI | self-study |
+| `03_Metric_Views_Deep_Dive` | Reference: YAML, joins & grain, windows, composability, materialization | self-study |
 | `04_AIBI_Dashboards` | Foundations · design · interactivity · publishing (+ design guide appendix) | 25 |
 | `05_Genie_Self_Service` | Genie Agents on metric views · context (incl. the `sales_trends` window-measure view) · benchmarks · operations | 35 |
 | `06_Databricks_Apps` | Use cases · build/deploy · auth · operations (+ patterns appendix) | 25 |

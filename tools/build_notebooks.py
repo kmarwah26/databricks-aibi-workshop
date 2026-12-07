@@ -47,7 +47,7 @@ CONFIG_IMPORT = "import importlib, aibi_config\nimportlib.reload(aibi_config)   
 
 # ---- how content modules (tools/nb/*.py) are combined into the 7 workshop notebooks -------------
 PARTS = [("g01_mv_yaml", 1), ("g02_mv_joins", 2), ("g03_mv_windows", 3), ("g04_mv_compose", 4),
-         ("g05_mv_materialization", 5), ("g12_mv_powerbi", 6)]
+         ("g05_mv_materialization", 5)]
 LAYOUT = [
     ("01_Setup_and_Agenda", "nb01_setup", []),
     ("02_Metric_Views", "nb02_metric_views", []),
@@ -70,7 +70,6 @@ Everything beyond the 40-minute session, in one place. Run the config cell first
 | 3 | Window measures (MoM, YoY, rolling, YTD) and **semi-additive balances** |
 | 4 | Composability and parameters |
 | 5 | Materialization and performance |
-| 6 | **Power BI**: which measures publish (Beta) |
 """
 
 

@@ -118,7 +118,8 @@ D = {}
 def agenda():
     rows = [
         ("Welcome & objectives", 5, SLATE_L, NAVY, "Setup once - the settings carry through every notebook"),
-        ("1 · Metric Views", 40, BLUE_L, BLUE, "Semantic layer · MEASURE() · domains & Pages · Power BI · advanced modeling"),
+        ("1 · Metric Views", 40, BLUE_L, BLUE, "Business problems · semantic layer · MEASURE() · certified views"),
+        ("1b · Domains & Pages", 10, BLUE_L, BLUE, "Your own Discover domains, tagged views and draft Pages"),
         ("2 · AI/BI Dashboards", 25, GREEN_L, GREEN, "Design · interactivity · publishing"),
         ("3 · Genie self-service", 35, PURPLE_L, PURPLE, "Genie Agents on metric views · context · benchmarks · operations"),
         ("4 · Databricks Apps", 25, AMBER_L, AMBER, "Use cases · build/deploy · auth · operations"),
@@ -132,7 +133,7 @@ def agenda():
         b.append(T(64, y + (23 if sub else 32), name, 16, "bold", "start", NAVY))
         if sub:
             b.append(T(64, y + 42, sub, 12.5, "normal", "start", GRAY))
-        b.append(rect(820, y + 16, 280 * mins / 40, 20, col, "none", rx=4))
+        b.append(rect(820, y + 16, 220 * mins / 40, 20, col, "none", rx=4))   # longest bar ends before the label
         b.append(T(1140, y + 32, f"{mins} min", 14, "bold", "end", col))
         y += 62
     return doc(1200, y + 20, "".join(b), "Workshop agenda")

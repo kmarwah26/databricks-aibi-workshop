@@ -3,7 +3,7 @@ NAME = "02_Metric_Views"
 CELLS = [
 ("md", """
 # Module 1 · Metric Views
-Define the business metrics of *Distribuidora Brasil* once, in Unity Catalog, and reuse them in SQL, dashboards, Genie and Power BI.
+Define the business metrics of *Distribuidora Brasil* once, in Unity Catalog, and reuse them in SQL, dashboards, Genie and apps.
 
 | You build | From | Answers |
 |---|---|---|
@@ -55,7 +55,7 @@ WHERE region = 'Nordeste' AND target_month BETWEEN DATE'2026-01-01' AND DATE'202
 ("md", """
 ---
 ## 2. How metric views solve this
-Both problems have the same root cause: **every report re-implements the business logic**, so filters get forgotten, grains get mixed and ratios get averaged. A **metric view** defines each KPI **once**, in Unity Catalog, and every tool (SQL, dashboards, Genie, Power BI, apps) gets the same answer.
+Both problems have the same root cause: **every report re-implements the business logic**, so filters get forgotten, grains get mixed and ratios get averaged. A **metric view** defines each KPI **once**, in Unity Catalog, and every tool (SQL, dashboards, Genie, apps) gets the same answer.
 
 {{img:01_semantic_layer}}
 
@@ -125,7 +125,7 @@ joins:
 # ── FIELDS: what users group and filter by ───────────────────────────────────────────
 # name:         snake_case identifier used in SQL (SELECT supplier ... GROUP BY ALL).
 # expr:         any SQL expression over the source or joined columns, including derived ones.
-# display_name: friendly label for dashboards, Genie and Power BI. Not usable in SQL.
+# display_name: friendly label for dashboards and Genie. Not usable in SQL.
 # synonyms:     alternative words (Portuguese terms, jargon) that help Genie map questions.
 fields:
   # time fields: derived from order_date, so users never write DATE_TRUNC themselves
@@ -232,7 +232,7 @@ create_metric_view("sales_metrics", SALES_METRICS_YAML)
 * `source` is the `sales` table, so the view's **grain** is one order line. `filter` removes cancelled orders for everyone.
 * `joins` bring in customer and product attributes. Fields can use them (`customer.region`, `product.supplier`).
 * `gross_margin_pct`, `discount_rate` and `avg_order_value` are **composed** from other measures with `MEASURE()`.
-* `display_name`, `synonyms`, `format` and `comment` are picked up by dashboards, Genie and Power BI.
+* `display_name`, `synonyms`, `format` and `comment` are picked up by dashboards and Genie.
 
 ### Query it with `MEASURE()`
 Select fields, wrap measures in `MEASURE()`, and `GROUP BY ALL`. (`IDENTIFIER(sales_mv)` is your `sales_metrics_<you>`.)
@@ -396,9 +396,7 @@ GROUP BY ALL ORDER BY otif_pct
 """),
 ("md", """
 ---
-## 5. Govern and share
-
-### Certify
+## 5. Certify
 Mark trusted views as **certified**. Consumers then only need `SELECT` on the metric view, not on the raw tables.
 """),
 ("py", r'''
@@ -406,12 +404,6 @@ for v in ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics"]:
     spark.sql(f"ALTER VIEW {mvq(v)} SET TAGS ('system.certification_status' = 'certified')")
     print(f"✅ certified {mv_name(v)}")
 '''),
-("md", """
-### Power BI (Beta)
-{{img:01_powerbi}}
-
-Publish a metric view to Power BI from Catalog Explorer (*Publish → Publish to Power BI*). Each metric view becomes a table and each measure a DAX measure. With DirectQuery, Unity Catalog permissions still apply. One rule to remember: **every column a measure reads must also be a field.** *Deep Dive Part 6* checks which measures of `sales_metrics` would publish.
-"""),
 ("md", """
 ---
 ## 6. Before you publish: check the numbers
@@ -450,14 +442,14 @@ The Nordeste reached about **96%** of its Q1 target, and its OTIF is about **4.5
 
 **Versioning:** keep one YAML file per metric view in Git; CI runs `CREATE OR REPLACE` plus the reconciliation test above. An additive change (new measure) is just a redeploy. A breaking change (rename, new grain) ships as `…_v2`: mark the old view `deprecated` with the `system.certification_status` tag and use lineage to move its consumers.
 
-Joins and grain, window measures, composability, materialization and Power BI are covered in `03_Metric_Views_Deep_Dive`.
+Joins and grain, window measures, composability and materialization are covered in `03_Metric_Views_Deep_Dive`.
 
 ## ✅ Check your understanding
 1. What does `MEASURE()` do, and why can't you `SELECT *` from a metric view?
 2. Why is `plan_vs_actual_metrics` built on a SQL source?
 3. `sales_metrics` and `fulfillment_metrics` share a source table. Why two views?
 
-📚 [Metric views](https://docs.databricks.com/aws/en/metric-views/) · [YAML reference](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference) · [Power BI](https://docs.databricks.com/aws/en/partners/bi/power-bi/publish-metric-views)
+📚 [Metric views](https://docs.databricks.com/aws/en/metric-views/) · [YAML reference](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference)
 
 ➡️ Next: **`02b_Domains_and_Pages`**, then **`04_AIBI_Dashboards`**
 """),
