@@ -47,7 +47,7 @@ CONFIG_IMPORT = "import importlib, aibi_config\nimportlib.reload(aibi_config)   
 
 # ---- how content modules (tools/nb/*.py) are combined into the 7 workshop notebooks -------------
 PARTS = [("g01_mv_yaml", 1), ("g02_mv_joins", 2), ("g03_mv_windows", 3), ("g04_mv_compose", 4),
-         ("g05_mv_materialization", 5), ("g06_mv_governance", 6), ("g07_mv_troubleshooting", 7), ("g12_mv_powerbi", 8)]
+         ("g05_mv_materialization", 5), ("g12_mv_powerbi", 6)]
 LAYOUT = [
     ("01_Setup_and_Agenda", "nb01_setup", []),
     ("02_Metric_Views", "nb02_metric_views", []),
@@ -61,18 +61,16 @@ GUIDE_LABEL = {**{f"{n:02d}" if n < 8 else "12": f"Deep Dive Part {n}" for _, n 
                "08": "04 appendix", "09": "05 appendix", "10": "06 appendix", "11": "07 appendix"}
 DEEP_DIVE_INTRO = """
 # Metric Views — Deep Dive (reference)
-Everything beyond the 40-minute session, in one place. Run the config cell first. After that, each **Part** is independent: jump to what you need, or run top to bottom (~25 min). Parts reuse the metric views built in `02_Metric_Views`.
+Everything beyond the 40-minute session, in one place. Run the config cell first. After that, each **Part** is independent: jump to what you need, or run top to bottom (~10 min). Parts reuse the metric views built in `02_Metric_Views`.
 
 | Part | Topic |
 |---|---|
-| 1 | YAML reference & authoring: every key, naming, semantic metadata, format gallery, YAML gotchas |
-| 2 | Joins & data modeling: star/snowflake, `rely`, **fan-out demo**, `one_to_many`, multi-grain facts, join tests |
-| 3 | Window measures cookbook: MoM, YoY, rolling, YTD/QTD, leading, rolling distinct, **semi-additive balances** |
-| 4 | Composability, parameters & wildcards: layered semantic layer |
-| 5 | Materialization & performance: design, verification, other levers |
-| 6 | Governance: permissions, certification, lineage, CI/CD & versioning (domains & Pages: `02b_Domains_and_Pages`) |
-| 7 | Troubleshooting & anti-patterns: errors and wrong-number patterns with reproductions |
-| 8 | **Power BI**: publish metric views as a governed semantic model (Beta) |
+| 1 | YAML essentials and the most common YAML mistake |
+| 2 | Joins and grain: the **fan-out** trap, `one_to_many` |
+| 3 | Window measures (MoM, YoY, rolling, YTD) and **semi-additive balances** |
+| 4 | Composability and parameters |
+| 5 | Materialization and performance |
+| 6 | **Power BI**: which measures publish (Beta) |
 """
 
 

@@ -1,12 +1,14 @@
 NAME = "guides/G06_MV_Governance_Domains_Pages_Lifecycle"
 
 CELLS = [
-("md", """
+("md", r"""
 # G06 · Governance: certify, organise, document, version
 {{img:01_mv_lifecycle}}
 
 * **Certify or deprecate** with the governed tag `system.certification_status`. Badges show in Catalog Explorer, Discover, dashboards and Genie.
 * **Grant** `SELECT` on the metric view only. Consumers don't need access to the raw tables.
+* **Lineage:** Unity Catalog records which tables feed each metric view and which dashboards and Genie Agents read it (Catalog Explorer → *Lineage*, or `system.access.table_lineage`).
+* **Domains & Pages:** see `02b_Domains_and_Pages`.
 """),
 ("run", "../00_Config"),
 ("py", r'''
@@ -21,22 +23,7 @@ sql(f"""SELECT table_name, tag_name, tag_value FROM `{CATALOG}`.information_sche
 if spark.catalog.tableExists(f"{mv('abinbev_sales_metrics')}"):
     spark.sql(f"ALTER VIEW {mvq('abinbev_sales_metrics')} UNSET TAGS ('system.certification_status')")
 '''),
-("md", """
-### Domains and Pages
-See **`02b_Domains_and_Pages`**: it tags views into domains and drafts Pages, with each attendee working in their own namespace.
-"""),
-("md", """
-### Lineage
-Unity Catalog records which tables feed each metric view, and which dashboards and Genie Agents read it.
-"""),
-("py", r'''
-try_sql(f"""
-SELECT source_table_full_name, target_table_full_name, MAX(event_time) AS last_seen
-FROM system.access.table_lineage
-WHERE target_table_full_name LIKE '{FQ_PLAIN}.%' AND event_time >= current_date() - INTERVAL 30 DAYS
-GROUP BY ALL ORDER BY last_seen DESC LIMIT 20""", note="needs SELECT on system.access.table_lineage")
-'''),
-("md", """
+("md", r"""
 ### Versioning in practice
 * Keep one YAML file per metric view in Git. CI runs `CREATE OR REPLACE` plus a reconciliation test per environment.
 * **Additive change** (new measure): just redeploy. **Breaking change** (rename, new grain): publish `…_v2`, deprecate the old view, use lineage to move consumers.

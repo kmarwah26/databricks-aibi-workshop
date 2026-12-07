@@ -237,6 +237,8 @@ create_metric_view("sales_metrics", SALES_METRICS_YAML)
 ### Query it with `MEASURE()`
 Select fields, wrap measures in `MEASURE()`, and `GROUP BY ALL`. (`IDENTIFIER(sales_mv)` is your `sales_metrics_<you>`.)
 
+> **Common errors:** a measure without `MEASURE()`, a field without `GROUP BY`, `SELECT *` (not allowed on a metric view), a measure in `WHERE` (use `HAVING`), or a `display_name` instead of the `name`. And a wrong number that runs fine: **never add up distinct counts or average ratios** across groups. Ask the metric view for the total instead.
+
 {{img:01_measure_query_time}}
 """),
 ("sql", """
@@ -408,7 +410,7 @@ for v in ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics"]:
 ### Power BI (Beta)
 {{img:01_powerbi}}
 
-Publish a metric view to Power BI from Catalog Explorer (*Publish → Publish to Power BI*). Each metric view becomes a table and each measure a DAX measure. With DirectQuery, Unity Catalog permissions still apply. One rule to remember: **every column a measure reads must also be a field.** *Deep Dive Part 8* builds a Power BI-ready version of `sales_metrics`.
+Publish a metric view to Power BI from Catalog Explorer (*Publish → Publish to Power BI*). Each metric view becomes a table and each measure a DAX measure. With DirectQuery, Unity Catalog permissions still apply. One rule to remember: **every column a measure reads must also be a field.** *Deep Dive Part 6* checks which measures of `sales_metrics` would publish.
 """),
 ("md", """
 ---
@@ -446,7 +448,9 @@ The Nordeste reached about **96%** of its Q1 target, and its OTIF is about **4.5
 ("md", """
 {{img:01_mv_lifecycle}}
 
-**Materialization**, **versioning**, more join patterns and troubleshooting are covered in `03_Metric_Views_Deep_Dive`.
+**Versioning:** keep one YAML file per metric view in Git; CI runs `CREATE OR REPLACE` plus the reconciliation test above. An additive change (new measure) is just a redeploy. A breaking change (rename, new grain) ships as `…_v2`: mark the old view `deprecated` with the `system.certification_status` tag and use lineage to move its consumers.
+
+Joins and grain, window measures, composability, materialization and Power BI are covered in `03_Metric_Views_Deep_Dive`.
 
 ## ✅ Check your understanding
 1. What does `MEASURE()` do, and why can't you `SELECT *` from a metric view?
