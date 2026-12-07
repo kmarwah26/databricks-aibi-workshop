@@ -1,0 +1,33 @@
+# Bundle for the Sales Pulse app (Declarative Automation Bundles, CLI: databricks bundle ...)
+#   databricks bundle deploy -t dev  && databricks bundle run sales_pulse -t dev
+#   databricks bundle deploy -t prod && databricks bundle run sales_pulse -t prod   # from CI, as a service principal
+bundle:
+  name: sales_pulse
+
+variables:
+  warehouse_id:
+    description: SQL warehouse used by the app
+
+resources:
+  apps:
+    sales_pulse:
+      name: sales-pulse-${bundle.target}
+      description: "Distribuidora Brasil - certified sales KPIs + trade promotion / credit review requests"
+      source_code_path: ./app
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+      user_api_scopes:
+        - sql
+      permissions:
+        - group_name: users
+          level: CAN_USE
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production

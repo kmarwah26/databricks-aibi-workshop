@@ -1,0 +1,189 @@
+NAME = "03_AIBI_Dashboards"
+
+CELLS = [
+("md", """
+# Module 2 · AI/BI Dashboards
+Build the **Commercial Overview** dashboard for regional sales and category managers, on top of the certified metric views from module 1.
+
+{{img:02_dashboard_design}}
+"""),
+("run", "./00_Config"),
+("md", """
+---
+## 1. Build the dashboard
+* Run the cell. It creates (or updates) the dashboard in your home folder, publishes it and prints the link.
+* Each dataset queries a **metric view** with `MEASURE()` and returns additive parts (net revenue, COGS, OTIF lines), so ratios like gross margin % stay correct for any filter.
+"""),
+("py", r'''
+import json
+
+DATASETS = {
+    "kpi": ("KPIs by month, region, supplier, channel", f"""
+SELECT order_month, region, supplier, channel,
+       MEASURE(net_revenue) AS net_revenue, MEASURE(cogs) AS cogs, MEASURE(cases_sold) AS cases_sold
+FROM {FQ_PLAIN}.sales_metrics
+GROUP BY ALL"""),
+    "otif": ("Fulfillment by month, region, supplier, DC", f"""
+SELECT delivery_month, region, supplier, distribution_center,
+       MEASURE(delivered_lines) AS delivered_lines,
+       MEASURE(otif_rate) * MEASURE(delivered_lines) AS otif_lines
+FROM {FQ_PLAIN}.fulfillment_metrics
+GROUP BY ALL"""),
+    "plan": ("Plan vs actual by month and region", f"""
+SELECT month, region, MEASURE(actual_revenue) AS actual_revenue, MEASURE(target_revenue) AS target_revenue
+FROM {FQ_PLAIN}.plan_vs_actual_metrics
+GROUP BY ALL"""),
+    "top_customers": ("Top customers 2026", f"""
+SELECT c.customer_name, c.channel, c.city, c.region, p.supplier,
+       SUM(s.net_amount) AS net_revenue, SUM(s.net_amount - s.cost_amount) AS gross_margin,
+       COUNT(DISTINCT s.order_key) AS orders
+FROM {FQ_PLAIN}.sales s
+JOIN {FQ_PLAIN}.customers c USING (customer_key)
+JOIN {FQ_PLAIN}.products p USING (product_key)
+WHERE s.status <> 'Cancelled' AND s.order_date >= DATE'2026-01-01'
+GROUP BY ALL"""),
+}
+
+
+def q(dataset, fields, disaggregated=False, name="main_query"):
+    return {"name": name, "query": {"datasetName": dataset, "disaggregated": disaggregated,
+                                    "fields": [{"name": n, "expression": e} for n, e in fields]}}
+
+
+def widget(wid, x, y, w, h, queries=None, spec=None, text=None):
+    wd = {"name": wid}
+    if text:
+        wd["multilineTextboxSpec"] = {"lines": text}
+    else:
+        wd["queries"], wd["spec"] = queries, spec
+    return {"widget": wd, "position": {"x": x, "y": y, "width": w, "height": h}}
+
+
+def counter(wid, x, dataset, expr, title):
+    return widget(wid, x, 2, 1, 2, [q(dataset, [("value", expr)])],
+                  {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "value", "displayName": title}},
+                   "frame": {"showTitle": True, "title": title}})
+
+
+def filter_widget(wid, x, field_by_dataset, title, kind="filter-multi-select"):
+    queries, fields = [], []
+    for ds, field in field_by_dataset.items():
+        qn = f"filter_{wid}_{ds}"
+        queries.append(q(ds, [(field, f"`{field}`"), (f"{field}_associativity", "COUNT_IF(`associative_filter_predicate_group`)")], name=qn))
+        fields.append({"fieldName": field, "displayName": title, "queryName": qn})
+    return widget(wid, x, 0, 1, 2, queries, {"version": 2, "widgetType": kind, "encodings": {"fields": fields},
+                                              "frame": {"showTitle": True, "title": title}})
+
+
+layout = [
+    widget("hdr", 0, 0, 3, 2, text=["## Commercial Overview", "Distribuidora Brasil · certified metric views · BRL"]),
+    filter_widget("f_date", 3, {"kpi": "order_month", "otif": "delivery_month", "plan": "month"}, "Month", "filter-date-range-picker"),
+    filter_widget("f_region", 4, {"kpi": "region", "otif": "region", "plan": "region", "top_customers": "region"}, "Region"),
+    filter_widget("f_supplier", 5, {"kpi": "supplier", "otif": "supplier", "top_customers": "supplier"}, "Supplier"),
+    counter("k_rev", 0, "kpi", "SUM(`net_revenue`)", "Net revenue (R$)"),
+    counter("k_gm", 1, "kpi", "(SUM(`net_revenue`) - SUM(`cogs`)) / SUM(`net_revenue`)", "Gross margin %"),
+    counter("k_cases", 2, "kpi", "SUM(`cases_sold`)", "Cases sold"),
+    counter("k_otif", 3, "otif", "SUM(`otif_lines`) / SUM(`delivered_lines`)", "OTIF"),
+    widget("trend", 0, 4, 4, 5, [q("plan", [("month", "`month`"), ("actual", "SUM(`actual_revenue`)"), ("target", "SUM(`target_revenue`)")])],
+           {"version": 3, "widgetType": "line",
+            "encodings": {"x": {"fieldName": "month", "scale": {"type": "temporal"}, "displayName": "Month"},
+                          "y": {"scale": {"type": "quantitative"},
+                                "fields": [{"fieldName": "actual", "displayName": "Actual"},
+                                           {"fieldName": "target", "displayName": "Target"}]}},
+            "frame": {"showTitle": True, "title": "Net revenue vs. target"}}),
+    widget("by_supplier", 4, 4, 2, 5, [q("kpi", [("supplier", "`supplier`"), ("net_revenue", "SUM(`net_revenue`)")])],
+           {"version": 3, "widgetType": "bar",
+            "encodings": {"x": {"fieldName": "supplier", "scale": {"type": "categorical", "sort": {"by": "y-reversed"}}, "displayName": "Supplier"},
+                          "y": {"fieldName": "net_revenue", "scale": {"type": "quantitative"}, "displayName": "Net revenue"},
+                          "label": {"show": True}},
+            "frame": {"showTitle": True, "title": "Net revenue by supplier"}}),
+    widget("otif_dc", 0, 9, 3, 5, [q("otif", [("distribution_center", "`distribution_center`"),
+                                              ("otif", "SUM(`otif_lines`) / SUM(`delivered_lines`)")])],
+           {"version": 3, "widgetType": "bar",
+            "encodings": {"x": {"fieldName": "distribution_center", "scale": {"type": "categorical", "sort": {"by": "y"}}, "displayName": "Distribution center"},
+                          "y": {"fieldName": "otif", "scale": {"type": "quantitative"}, "displayName": "OTIF"}},
+            "frame": {"showTitle": True, "title": "OTIF by distribution center (lowest first)"}}),
+    widget("top", 3, 9, 3, 5, [q("top_customers", [(c, f"`{c}`") for c in
+                                                   ["customer_name", "channel", "city", "supplier", "net_revenue", "gross_margin", "orders"]],
+                                 disaggregated=True)],
+           {"version": 1, "widgetType": "table",
+            "encodings": {"columns": [{"fieldName": c, "displayName": t, "title": t} for c, t in
+                                      [("customer_name", "Customer"), ("channel", "Channel"), ("city", "City"), ("supplier", "Supplier"),
+                                       ("net_revenue", "Net revenue"), ("gross_margin", "Gross margin"), ("orders", "Orders")]]},
+            "frame": {"showTitle": True, "title": "Top customers 2026"}}),
+]
+
+serialized = {
+    "datasets": [{"name": k, "displayName": d, "queryLines": [sql_]} for k, (d, sql_) in DATASETS.items()],
+    "pages": [{"name": "overview", "displayName": "Commercial Overview", "pageType": "PAGE_TYPE_CANVAS", "layout": layout}],
+}
+
+DISPLAY_NAME = f"Commercial Overview - {USER.split('@')[0]}"
+body = {"display_name": DISPLAY_NAME, "warehouse_id": WAREHOUSE_ID, "serialized_dashboard": json.dumps(serialized)}
+
+dash_id = CFG.get("dashboard_id")
+if not dash_id:  # re-use a dashboard with the same name if one exists
+    try:
+        dash_id = api("GET", "/api/2.0/workspace/get-status",
+                      query={"path": f"/Users/{USER}/{DISPLAY_NAME}.lvdash.json"}).get("resource_id")
+    except Exception:
+        dash_id = None
+if dash_id:
+    try:
+        api("PATCH", f"/api/2.0/lakeview/dashboards/{dash_id}", body=body)
+    except Exception:
+        dash_id = None
+if not dash_id:
+    dash_id = api("POST", "/api/2.0/lakeview/dashboards", body={**body, "parent_path": f"/Users/{USER}"})["dashboard_id"]
+save_config(dashboard_id=dash_id)
+
+api("POST", f"/api/2.0/lakeview/dashboards/{dash_id}/published", body={"embed_credentials": True, "warehouse_id": WAREHOUSE_ID})
+print(f"✅ Draft (edit):  {w.config.host}/dashboardsv3/{dash_id}")
+print(f"✅ Published:     {w.config.host}/dashboardsv3/{dash_id}/published")
+'''),
+("md", """
+Open the **draft** link and click a widget. Its dataset in the **Data** tab queries a certified metric view.
+
+**Building by hand instead?** In **Data → Create from SQL**, pick your catalog and schema in the dataset editor, then paste:
+```sql
+SELECT order_month, region, supplier, channel,
+       MEASURE(net_revenue) AS net_revenue, MEASURE(cogs) AS cogs, MEASURE(cases_sold) AS cases_sold
+FROM sales_metrics
+GROUP BY ALL
+```
+```sql
+SELECT month, region, MEASURE(actual_revenue) AS actual_revenue, MEASURE(target_revenue) AS target_revenue
+FROM plan_vs_actual_metrics
+GROUP BY ALL
+```
+"""),
+("md", """
+---
+## 2. Extend it with Genie Code
+In the draft dashboard, open the **AI assistant** and paste a prompt:
+```text
+Add a bar chart of gross margin % by supplier from the kpi dataset
+Add a line chart of cases sold by month split by channel
+Add a counter showing net revenue for the Bar & Restaurant channel
+Add a page "Supply chain" with OTIF by distribution center by month from the otif dataset
+```
+"""),
+("md", """
+---
+## 3. Make it interactive
+{{img:02_dashboard_filters}}
+
+* Month, Region and Supplier filters apply to every chart with that field. Click a bar to **cross-filter**.
+* Use **drill-through** for detail pages and `:parameters` in dataset SQL for what-ifs.
+"""),
+("md", """
+---
+## 4. Publish and share
+{{img:02_dashboard_publish}}
+
+* **Embedded credentials** (used above) show data through your access. **Individual credentials** apply each viewer's row-level security.
+* Add a **schedule** and **subscriptions**, and enable **Genie** so viewers can ask follow-up questions.
+
+➡️ Next: **`04_Genie_Self_Service`**
+"""),
+]

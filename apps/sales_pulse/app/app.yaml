@@ -1,0 +1,10 @@
+command: ["streamlit", "run", "app.py"]
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse          # resource key configured on the app
+  - name: METRIC_VIEW
+    value: "<catalog>.<schema>.sales_metrics"
+  - name: REQUESTS_TABLE
+    value: "<catalog>.<schema>.app_requests"
+  - name: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+    value: "false"
