@@ -37,7 +37,7 @@ env:
   - name: DATABRICKS_WAREHOUSE_ID
     valueFrom: sql-warehouse
   - name: METRIC_VIEW
-    value: "{FQ_PLAIN}.sales_metrics"
+    value: "{mv('sales_metrics')}"
   - name: REQUESTS_TABLE
     value: "{FQ_PLAIN}.app_requests"
   - name: STREAMLIT_BROWSER_GATHER_USAGE_STATS
@@ -83,7 +83,7 @@ for _ in range(60):                                        # wait for the app co
 sp = app["service_principal_client_id"]
 for g in [f"GRANT USE CATALOG ON CATALOG `{CATALOG}` TO `{sp}`",
           f"GRANT USE SCHEMA ON SCHEMA {FQ} TO `{sp}`",
-          f"GRANT SELECT ON VIEW {FQ}.sales_metrics TO `{sp}`",
+          f"GRANT SELECT ON VIEW {mvq('sales_metrics')} TO `{sp}`",
           f"GRANT SELECT, MODIFY ON TABLE {FQ}.app_requests TO `{sp}`"]:
     spark.sql(g)
 
@@ -128,6 +128,6 @@ Open the URL, accept the permission prompt, pick a region and supplier, and subm
 | Genie | Pilot one Genie Agent with 5 users and 10 benchmarks |
 | Apps | Validate one app idea with 3–5 users |
 
-🧹 **Clean up:** delete your app (*Compute → Apps*), your Genie Agents and dashboard, remove your `AIBI Workshop - <you>` domains and draft Pages, then run `DROP SCHEMA <catalog>.<schema> CASCADE`.
+🧹 **Clean up:** delete your app (*Compute → Apps*), your Genie Agents and dashboard, remove your `AIBI Workshop (<you>)` domains and draft Pages, then run `DROP SCHEMA <catalog>.<schema> CASCADE`.
 """),
 ]

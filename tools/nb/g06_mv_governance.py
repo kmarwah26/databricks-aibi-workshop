@@ -12,14 +12,14 @@ CELLS = [
 ("py", r'''
 # certify one view and deprecate another (built in Parts 3 and 4), show the tags, then undo the deprecation
 for view, status in [("receivables_metrics", "certified"), ("abinbev_sales_metrics", "deprecated")]:
-    if spark.catalog.tableExists(f"{FQ_PLAIN}.{view}"):
-        spark.sql(f"ALTER VIEW {FQ}.{view} SET TAGS ('system.certification_status' = '{status}')")
+    if spark.catalog.tableExists(mv(view)):
+        spark.sql(f"ALTER VIEW {mvq(view)} SET TAGS ('system.certification_status' = '{status}')")
     else:
         print(f"⏭️ {view} not found: run Part {3 if view.startswith('receivables') else 4} first")
 sql(f"""SELECT table_name, tag_name, tag_value FROM `{CATALOG}`.information_schema.table_tags
         WHERE schema_name = '{SCHEMA}' ORDER BY table_name, tag_name""")
-if spark.catalog.tableExists(f"{FQ_PLAIN}.abinbev_sales_metrics"):
-    spark.sql(f"ALTER VIEW {FQ}.abinbev_sales_metrics UNSET TAGS ('system.certification_status')")
+if spark.catalog.tableExists(f"{mv('abinbev_sales_metrics')}"):
+    spark.sql(f"ALTER VIEW {mvq('abinbev_sales_metrics')} UNSET TAGS ('system.certification_status')")
 '''),
 ("md", """
 ### Domains and Pages

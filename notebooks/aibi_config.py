@@ -28,6 +28,41 @@ spark.sql(f"USE SCHEMA `{SCHEMA}`")
 
 w = WorkspaceClient()
 
+# ---- personal metric view names --------------------------------------------------------------------
+# Many attendees share the workspace, so every metric view carries its owner's user name:
+# create_metric_view("sales_metrics", ...) creates sales_metrics_<you>.
+# Python cells use mv("sales_metrics") (catalog.schema.name) or mvq() (quoted for SQL DDL).
+# %sql cells use a SQL session variable per view, private to your session:  FROM IDENTIFIER(sales_mv)
+ME = re.sub(r"[^a-z0-9]+", "_", USER.split("@")[0].lower()).strip("_")
+METRIC_VIEWS = ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics", "sales_trends",
+                "abinbev_sales_metrics", "customer_metrics", "receivables_metrics", "sales_metrics_pbi",
+                "g01_format_gallery", "g01_bad", "g02_fanout_wrong", "g03_time_cookbook",
+                "g04_exec_kpis", "g04_pepsico_sales", "g04_scenarios"]
+
+
+def mv_name(base):
+    """Your name for a workshop metric view: sales_metrics -> sales_metrics_<you>."""
+    return f"{base}_{ME}"
+
+
+def mv(base):
+    """catalog.schema.<base>_<you>, for YAML `source:`, Genie, dashboards and f-string SQL."""
+    return f"{FQ_PLAIN}.{mv_name(base)}"
+
+
+def mvq(base):
+    """Quoted `catalog`.`schema`.`<base>_<you>`, for SQL DDL such as ALTER VIEW."""
+    return f"{FQ}.`{mv_name(base)}`"
+
+
+def mv_var(base):
+    """Name of the SQL session variable holding the view's full name: sales_metrics -> sales_mv."""
+    return base.replace("_metrics", "") + "_mv"
+
+
+for _b in METRIC_VIEWS:
+    spark.sql(f"DECLARE OR REPLACE VARIABLE {mv_var(_b)} STRING DEFAULT '{mv(_b)}'")
+
 
 def save_config(**kv):
     """Add/overwrite keys in the shared workshop config (e.g. the Genie Agent IDs you create)."""
@@ -51,17 +86,33 @@ def try_sql(q, note="", **args):
 
 
 def create_metric_view(name, yaml_body, show=False):
-    """CREATE OR REPLACE a metric view in your schema from a YAML string."""
-    ddl = f"CREATE OR REPLACE VIEW {FQ}.`{name}`\nWITH METRICS\nLANGUAGE YAML\nAS $$\n{yaml_body.strip()}\n$$"
+    """CREATE OR REPLACE the metric view <name>_<you> in your schema from a YAML string."""
+    ddl = f"CREATE OR REPLACE VIEW {mvq(name)}\nWITH METRICS\nLANGUAGE YAML\nAS $$\n{yaml_body.strip()}\n$$"
     spark.sql(ddl)
     if show:
         print(yaml_body.strip())
-    print(f"✅ metric view {FQ_PLAIN}.{name}")
+    print(f"✅ metric view {mv(name)}" + (f"  · in %sql: IDENTIFIER({mv_var(name)})" if name in METRIC_VIEWS else ""))
 
 
 def api(method, path, body=None, query=None):
     """Call a Databricks REST API as the current user (used for Genie, Domains, Pages)."""
     return w.api_client.do(method, path, body=body, query=query)
+
+
+def api_once(method, path, body=None):
+    """Like api(), but a single attempt with no automatic retries.
+    The SDK retries 429 responses for up to 5 minutes; quota errors such as the account's domain limit
+    also come back as 429, so creates that can hit a quota use this to fail fast with the real message."""
+    import requests
+    r = requests.request(method, f"{w.config.host}{path}", json=body, timeout=60,
+                         headers={**w.config.authenticate(), "Content-Type": "application/json"})
+    if r.status_code >= 300:
+        try:
+            msg = r.json().get("message", r.text)
+        except Exception:
+            msg = r.text
+        raise Exception(f"{r.status_code} {msg[:300]}")
+    return r.json() if r.text.strip() else {}
 
 
 def hex_id():
@@ -102,14 +153,14 @@ def general_domain_name():
         return None
 
 
-DOMAIN_ROOT = CFG.get("domain_root", "AIBI Workshop")   # set per user by 02b_Domains_and_Pages
-SUBDOMAINS = {"Sales": f"{DOMAIN_ROOT}/Sales", "Finance": f"{DOMAIN_ROOT}/Finance",
-              "Supply Chain": f"{DOMAIN_ROOT}/Supply Chain"}
+
+
+DOMAIN_ROOT = "AIBI Workshop"   # shared root domain (facilitator-created, optional)
 
 
 def require(*objects):
     """Fail early with a helpful message if prerequisite objects from earlier notebooks are missing."""
-    missing = [o for o in objects if not spark.catalog.tableExists(f"{FQ_PLAIN}.{o}")]
+    missing = [o for o in objects if not spark.catalog.tableExists(mv(o) if o in METRIC_VIEWS else f"{FQ_PLAIN}.{o}")]
     if missing:
         raise Exception(f"Missing {missing} in {FQ_PLAIN}. Run 01_Setup_and_Agenda and 02_Metric_Views first.")
 
@@ -122,7 +173,7 @@ _SQL_WORDS = {"filter", "where", "and", "or", "not", "in", "is", "null", "case",
 def metric_view_spec(view):
     """Return the parsed YAML spec of a metric view in your schema."""
     import yaml
-    ddl = spark.sql(f"SHOW CREATE TABLE {FQ}.`{view}`").first()[0]
+    ddl = spark.sql(f"SHOW CREATE TABLE {mvq(view)}").first()[0]
     return yaml.safe_load(ddl.split("$$")[1])
 
 
@@ -187,4 +238,5 @@ def pbi_check(view, show=True):
     return rows
 
 
-print(f"user {USER} · catalog {CATALOG} · schema {SCHEMA} · warehouse {WAREHOUSE_ID}")
+print(f"user {USER} · catalog {CATALOG} · schema {SCHEMA} · warehouse {WAREHOUSE_ID}\n"
+      f"your metric views are named <name>_{ME}; in %sql cells use e.g. FROM IDENTIFIER(sales_mv)")

@@ -102,7 +102,7 @@ create_metric_view("sales_trends", TRENDS_YAML)
 -- The World Cup (Jun-Jul 2026) shows up in year-over-year growth
 SELECT order_month, MEASURE(net_revenue) AS net_revenue, MEASURE(revenue_prior_month) AS prior_month,
        MEASURE(revenue_same_month_ly) AS same_month_ly, ROUND(MEASURE(yoy_growth_pct), 1) AS yoy_pct, MEASURE(revenue_ytd) AS ytd
-FROM sales_trends
+FROM IDENTIFIER(sales_trends_mv)
 WHERE order_month BETWEEN DATE'2026-04-01' AND DATE'2026-09-01'
 GROUP BY ALL ORDER BY order_month
 """),
@@ -145,62 +145,62 @@ SALES_AGENT = {
     "title": f"Commercial Performance ({USER.split('@')[0]})",
     "description": ("Net revenue, gross margin, cases, active customers, AOV and plan vs. actual for Distribuidora Brasil "
                     "by supplier, brand, category, channel, region and month (Jan 2023 - Nov 2026, BRL)."),
-    "metric_views": [(f"{FQ_PLAIN}.sales_metrics", "Certified sales KPIs: net revenue, gross margin %, cases, orders, active customers, AOV, discount."),
-                     (f"{FQ_PLAIN}.sales_trends", "Monthly net revenue with prior month, same month last year, YoY % and YTD."),
-                     (f"{FQ_PLAIN}.plan_vs_actual_metrics", "Plan vs. actual net revenue by region and month: target, attainment, gap.")],
+    "metric_views": [(f"{mv('sales_metrics')}", "Certified sales KPIs: net revenue, gross margin %, cases, orders, active customers, AOV, discount."),
+                     (f"{mv('sales_trends')}", "Monthly net revenue with prior month, same month last year, YoY % and YTD."),
+                     (f"{mv('plan_vs_actual_metrics')}", "Plan vs. actual net revenue by region and month: target, attainment, gap.")],
     "functions": [f"{FQ_PLAIN}.top_customers"],
     "sample_questions": ["Net revenue by supplier this year", "Which region is furthest behind target in 2026?",
                          "Top 5 customers by margin in the Nordeste in 2025"],
-    "instructions": """- "Revenue", "sales", "vendas", "faturamento" or "receita" = MEASURE(net_revenue) in sales_metrics.
+    "instructions": f"""- "Revenue", "sales", "vendas", "faturamento" or "receita" = MEASURE(net_revenue) in {mv_name('sales_metrics')}.
 - "Margin" / "margem" = MEASURE(gross_margin_pct). "Positivacao" / "active customers" = MEASURE(active_customers). "Ticket medio" = MEASURE(avg_order_value).
 - Suppliers are exactly 'AB InBev', 'PepsiCo', 'Mondelez'. Regions are exactly 'Sudeste', 'Sul', 'Nordeste', 'Centro-Oeste', 'Norte'. Filter with =.
-- Month-over-month, year-over-year and YTD questions: use sales_trends.
-- Targets, plan, meta or attainment: use plan_vs_actual_metrics. Targets exist only per region and month.
+- Month-over-month, year-over-year and YTD questions: use {mv_name('sales_trends')}.
+- Targets, plan, meta or attainment: use {mv_name('plan_vs_actual_metrics')}. Targets exist only per region and month.
 - Top / best / most profitable customers: call the top_customers function.
 - Data ends in November 2026. Show money in BRL without decimals and percentages with one decimal.""",
     "examples": [
         ("Net revenue by supplier for a year",
-         f"SELECT supplier, MEASURE(net_revenue) AS net_revenue FROM {FQ_PLAIN}.sales_metrics WHERE order_year = :year GROUP BY ALL ORDER BY net_revenue DESC"),
+         f"SELECT supplier, MEASURE(net_revenue) AS net_revenue FROM {mv('sales_metrics')} WHERE order_year = :year GROUP BY ALL ORDER BY net_revenue DESC"),
         ("Target attainment by region for a year",
-         f"SELECT region, MEASURE(attainment) AS attainment FROM {FQ_PLAIN}.plan_vs_actual_metrics WHERE year = :year GROUP BY ALL ORDER BY attainment"),
+         f"SELECT region, MEASURE(attainment) AS attainment FROM {mv('plan_vs_actual_metrics')} WHERE year = :year GROUP BY ALL ORDER BY attainment"),
     ],
     "benchmarks": [
         ("What was net revenue in 2025?",
-         f"SELECT MEASURE(net_revenue) FROM {FQ_PLAIN}.sales_metrics WHERE order_year = 2025"),
+         f"SELECT MEASURE(net_revenue) FROM {mv('sales_metrics')} WHERE order_year = 2025"),
         ("Qual foi o faturamento em 2025?",
-         f"SELECT MEASURE(net_revenue) FROM {FQ_PLAIN}.sales_metrics WHERE order_year = 2025"),
+         f"SELECT MEASURE(net_revenue) FROM {mv('sales_metrics')} WHERE order_year = 2025"),
         ("Which supplier had the highest gross margin % in 2025?",
-         f"SELECT supplier, MEASURE(gross_margin_pct) AS gm FROM {FQ_PLAIN}.sales_metrics WHERE order_year = 2025 GROUP BY ALL ORDER BY gm DESC LIMIT 1"),
+         f"SELECT supplier, MEASURE(gross_margin_pct) AS gm FROM {mv('sales_metrics')} WHERE order_year = 2025 GROUP BY ALL ORDER BY gm DESC LIMIT 1"),
         ("Net revenue by channel for AB InBev in 2026",
-         f"SELECT channel, MEASURE(net_revenue) FROM {FQ_PLAIN}.sales_metrics WHERE supplier = 'AB InBev' AND order_year = 2026 GROUP BY ALL"),
+         f"SELECT channel, MEASURE(net_revenue) FROM {mv('sales_metrics')} WHERE supplier = 'AB InBev' AND order_year = 2026 GROUP BY ALL"),
         ("What was target attainment for the Nordeste in Q1 2026?",
-         f"SELECT MEASURE(attainment) FROM {FQ_PLAIN}.plan_vs_actual_metrics WHERE region = 'Nordeste' AND quarter = '2026-Q1'"),
+         f"SELECT MEASURE(attainment) FROM {mv('plan_vs_actual_metrics')} WHERE region = 'Nordeste' AND quarter = '2026-Q1'"),
         ("Year-over-year net revenue growth in June 2026",
-         f"SELECT MEASURE(yoy_growth_pct) FROM {FQ_PLAIN}.sales_trends WHERE order_month = DATE'2026-06-01'"),
+         f"SELECT MEASURE(yoy_growth_pct) FROM {mv('sales_trends')} WHERE order_month = DATE'2026-06-01'"),
     ],
 }
 
 SUPPLY_AGENT = {
     "title": f"Supply Chain Ops ({USER.split('@')[0]})",
     "description": "OTIF, fill rate, late deliveries, lead time and returns by distribution center, carrier, supplier, region and month.",
-    "metric_views": [(f"{FQ_PLAIN}.fulfillment_metrics", "Certified fulfilment KPIs on delivered order lines.")],
+    "metric_views": [(f"{mv('fulfillment_metrics')}", "Certified fulfilment KPIs on delivered order lines.")],
     "functions": [],
     "sample_questions": ["Which distribution center has the worst OTIF this year?", "Late delivery rate by carrier in 2026"],
-    "instructions": """- "OTIF" = MEASURE(otif_rate). "Late" / "atraso" = MEASURE(late_rate). "Fill rate" = MEASURE(fill_rate). "Returns" = MEASURE(return_rate).
+    "instructions": f"""- "OTIF" = MEASURE(otif_rate). "Late" / "atraso" = MEASURE(late_rate). "Fill rate" = MEASURE(fill_rate). "Returns" = MEASURE(return_rate).
 - Distribution centers are exactly: CD Jundiai, CD Contagem, CD Duque de Caxias, CD Curitiba, CD Recife, CD Goiania, CD Manaus.
 - Carriers are exactly: Frota Propria, Braspress, JSL Logistica, Jadlog. Filter with =, never LIKE.
 - Use delivery_month / delivery_year for time. Show rates as percentages with one decimal.""",
     "examples": [
         ("OTIF by distribution center for a year",
-         f"SELECT distribution_center, MEASURE(otif_rate) AS otif FROM {FQ_PLAIN}.fulfillment_metrics WHERE delivery_year = :year GROUP BY ALL ORDER BY otif"),
+         f"SELECT distribution_center, MEASURE(otif_rate) AS otif FROM {mv('fulfillment_metrics')} WHERE delivery_year = :year GROUP BY ALL ORDER BY otif"),
     ],
     "benchmarks": [
         ("What was OTIF in 2025?",
-         f"SELECT MEASURE(otif_rate) FROM {FQ_PLAIN}.fulfillment_metrics WHERE delivery_year = 2025"),
+         f"SELECT MEASURE(otif_rate) FROM {mv('fulfillment_metrics')} WHERE delivery_year = 2025"),
         ("Which distribution center had the highest late delivery rate in 2026?",
-         f"SELECT distribution_center, MEASURE(late_rate) AS late FROM {FQ_PLAIN}.fulfillment_metrics WHERE delivery_year = 2026 GROUP BY ALL ORDER BY late DESC LIMIT 1"),
+         f"SELECT distribution_center, MEASURE(late_rate) AS late FROM {mv('fulfillment_metrics')} WHERE delivery_year = 2026 GROUP BY ALL ORDER BY late DESC LIMIT 1"),
         ("Late delivery rate for Jadlog in 2025",
-         f"SELECT MEASURE(late_rate) FROM {FQ_PLAIN}.fulfillment_metrics WHERE carrier = 'Jadlog' AND delivery_year = 2025"),
+         f"SELECT MEASURE(late_rate) FROM {mv('fulfillment_metrics')} WHERE carrier = 'Jadlog' AND delivery_year = 2025"),
     ],
 }
 

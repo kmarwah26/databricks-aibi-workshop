@@ -21,17 +21,17 @@ DATASETS = {
     "kpi": ("KPIs by month, region, supplier, channel", f"""
 SELECT order_month, region, supplier, channel,
        MEASURE(net_revenue) AS net_revenue, MEASURE(cogs) AS cogs, MEASURE(cases_sold) AS cases_sold
-FROM {FQ_PLAIN}.sales_metrics
+FROM {mv('sales_metrics')}
 GROUP BY ALL"""),
     "otif": ("Fulfillment by month, region, supplier, DC", f"""
 SELECT delivery_month, region, supplier, distribution_center,
        MEASURE(delivered_lines) AS delivered_lines,
        MEASURE(otif_rate) * MEASURE(delivered_lines) AS otif_lines
-FROM {FQ_PLAIN}.fulfillment_metrics
+FROM {mv('fulfillment_metrics')}
 GROUP BY ALL"""),
     "plan": ("Plan vs actual by month and region", f"""
 SELECT month, region, MEASURE(actual_revenue) AS actual_revenue, MEASURE(target_revenue) AS target_revenue
-FROM {FQ_PLAIN}.plan_vs_actual_metrics
+FROM {mv('plan_vs_actual_metrics')}
 GROUP BY ALL"""),
     "top_customers": ("Top customers 2026", f"""
 SELECT c.customer_name, c.channel, c.city, c.region, p.supplier,
@@ -144,16 +144,16 @@ print(f"✅ Published:     {w.config.host}/dashboardsv3/{dash_id}/published")
 ("md", """
 Open the **draft** link and click a widget. Its dataset in the **Data** tab queries a certified metric view.
 
-**Building by hand instead?** In **Data → Create from SQL**, pick your catalog and schema in the dataset editor, then paste:
+**Building by hand instead?** In **Data → Create from SQL**, pick your catalog and schema in the dataset editor, then paste (replace `<you>` with your user name, as in your schema):
 ```sql
 SELECT order_month, region, supplier, channel,
        MEASURE(net_revenue) AS net_revenue, MEASURE(cogs) AS cogs, MEASURE(cases_sold) AS cases_sold
-FROM sales_metrics
+FROM sales_metrics_<you>
 GROUP BY ALL
 ```
 ```sql
 SELECT month, region, MEASURE(actual_revenue) AS actual_revenue, MEASURE(target_revenue) AS target_revenue
-FROM plan_vs_actual_metrics
+FROM plan_vs_actual_metrics_<you>
 GROUP BY ALL
 ```
 """),

@@ -20,12 +20,12 @@ Everyone in the room runs this same notebook, and some of what it creates is **a
 
 | Object | Scope | What would clash | What this notebook does |
 |---|---|---|---|
-| Governed tag & domain | **Account-wide**, one domain per tag key | 30 people creating `AIBI Workshop/Sales` | Each person gets a **personal root domain** `AIBI Workshop - <you>` with *Sales*, *Finance* and *Supply Chain* subdomains |
-| Tag on a metric view | Per object | Nothing: the views live in **your** schema | Tags only your own views |
+| Governed tag & domain | **Account-wide**, one domain per tag key | 30 people creating `AIBI Workshop/Sales` | Each person gets a **personal root domain** `AIBI Workshop (<you>)` with subdomains `Sales (<you>)`, `Finance (<you>)` and `Supply Chain (<you>)`, so you can spot yours in Discover at a glance |
+| Metric view | Your schema | Everyone's views look alike in Discover and search | Your views are named `<view>_<you>` (e.g. `sales_metrics_<you>`), and only your own are tagged |
 | Page | Inside a domain, names aren't unique | 30 "Net Revenue" pages side by side | Pages go into your own domains. In a shared domain they get a ` (<you>)` suffix |
 | Re-runs | | Deleting someone else's work | Saves the IDs of what **you** created in your workshop settings and only ever replaces those |
 
-Creating domains needs permission to create governed tags plus **MANAGE DISCOVER**. If you don't have them, the notebook falls back automatically:
+Creating domains needs permission to create governed tags plus **MANAGE DISCOVER**, and each person uses **4 domains** of the account's domain quota. If you can't create them, the notebook rolls back what it started and falls back automatically:
 1. **personal**: your own domains (preferred).
 2. **shared**: the facilitator's `AIBI Workshop/...` domains, if they exist. Pages are suffixed with your name.
 3. **general**: no workshop domains at all. Draft Pages go to the account's *General* domain, suffixed with your name, and views aren't tagged.
@@ -33,17 +33,17 @@ Creating domains needs permission to create governed tags plus **MANAGE DISCOVER
 ("py", r'''
 require("sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics")
 
-SLUG = SCHEMA.removeprefix("aibi_wshp_")          # your schema is already unique per user
 SHARED_ROOT = "AIBI Workshop"                     # optional, pre-created by the facilitator
-MY_ROOT = f"{SHARED_ROOT} - {SLUG}"               # your personal root domain
+MY_ROOT = f"{SHARED_ROOT} ({ME})"                 # your personal root domain, e.g. AIBI Workshop (ana_silva)
 SUBS = ["Sales", "Finance", "Supply Chain"]
+MY_SUB = {s: f"{MY_ROOT}/{s} ({ME})" for s in SUBS}   # e.g. AIBI Workshop (ana_silva)/Sales (ana_silva)
 DESCRIPTIONS = {
-    MY_ROOT: f"AI/BI workshop domain of {USER}: certified metric views and business terms of Distribuidora Brasil.",
-    "Sales": "Net revenue, margin, cases, active customers and supplier scorecards.",
-    "Finance": "Plan vs. actual, targets and receivables.",
-    "Supply Chain": "OTIF, fill rate, late deliveries and returns.",
+    "root": f"AI/BI workshop domain of {USER}: certified metric views and business terms of Distribuidora Brasil.",
+    "Sales": f"Net revenue, margin, cases, active customers and supplier scorecards ({USER}).",
+    "Finance": f"Plan vs. actual, targets and receivables ({USER}).",
+    "Supply Chain": f"OTIF, fill rate, late deliveries and returns ({USER}).",
 }
-print(f"Your personal root domain: '{MY_ROOT}'")
+print(f"Your domains: '{MY_ROOT}' with subdomains " + ", ".join(f"'{s} ({ME})'" for s in SUBS))
 '''),
 ("md", """
 ---
@@ -54,38 +54,56 @@ Each domain needs a **governed tag** with the same key (an account-level tag pol
 from urllib.parse import quote
 
 
-def ensure_tag_policy(key, desc):
-    """Create the governed tag `key` if needed. Returns True if this run created it."""
+def tag_exists(key):
     try:
         api("GET", f"/api/2.1/tag-policies/{quote(key, safe='')}")
-        return False
-    except Exception:
-        api("POST", "/api/2.1/tag-policies", body={"tag_key": key, "description": desc})
         return True
-
-
-def ensure_domain(key, desc, parent_id=None):
-    """Create (or reuse) the domain backed by governed tag `key`."""
-    d = find_domain(key, refresh=True)
-    if d:
-        return d
-    body = {"tag_key": key, "description": desc, **({"parent_domain_id": parent_id} if parent_id else {})}
-    return api("POST", "/api/2.0/domains", body=body)
+    except Exception:
+        return False
 
 
 created_tags = set(CFG.get("my_tag_policies", []))
+new_tags, new_domains = [], []              # created in THIS run: rolled back if a later step fails
+
+
+def ensure(key, desc, parent_id=None):
+    """Create (or reuse) the governed tag `key` and the domain backed by it. Single attempts, no retries."""
+    if not tag_exists(key):
+        api_once("POST", "/api/2.1/tag-policies", body={"tag_key": key, "description": desc})
+        new_tags.append(key)
+    d = find_domain(key, refresh=True)
+    if not d:
+        d = api_once("POST", "/api/2.0/domains",
+                     body={"tag_key": key, "description": desc, **({"parent_domain_id": parent_id} if parent_id else {})})
+        new_domains.append(d["name"])
+    return d
+
+
 domain_of, mode = {}, None
 try:
-    for key in [MY_ROOT] + [f"{MY_ROOT}/{s}" for s in SUBS]:
-        if ensure_tag_policy(key, DESCRIPTIONS.get(key) or DESCRIPTIONS[key.split("/")[-1]]):
-            created_tags.add(key)
-    root = ensure_domain(MY_ROOT, DESCRIPTIONS[MY_ROOT])
+    root = ensure(MY_ROOT, DESCRIPTIONS["root"])
     for s in SUBS:
-        domain_of[s] = ensure_domain(f"{MY_ROOT}/{s}", DESCRIPTIONS[s], root["domain_id"])
+        domain_of[s] = ensure(MY_SUB[s], DESCRIPTIONS[s], root["domain_id"])
     mode = "personal"
+    created_tags.update(new_tags)
     save_config(my_domains=[root["name"]] + [domain_of[s]["name"] for s in SUBS])
 except Exception as e:
-    print(f"ℹ️ Can't create personal domains ({str(e).splitlines()[0][:160]})")
+    msg = str(e).splitlines()[0]
+    if "maximum allowed number of domains" in msg:
+        print("ℹ️ This account has reached its maximum number of Discover domains, so personal domains can't be created.\n"
+              "   Ask an admin to delete unused domains, or use the shared AIBI Workshop domains.")
+    else:
+        print(f"ℹ️ Can't create personal domains ({msg[:200]})")
+    for name in reversed(new_domains):      # roll back this run's partial work
+        try:
+            api("DELETE", f"/api/2.0/{name}")
+        except Exception:
+            pass
+    for key in reversed(new_tags):
+        try:
+            api("DELETE", f"/api/2.1/tag-policies/{quote(key, safe='')}")
+        except Exception:
+            pass
     shared = {s: find_domain(f"{SHARED_ROOT}/{s}", refresh=True) for s in SUBS}
     if all(shared.values()):
         mode, domain_of = "shared", shared
@@ -114,24 +132,24 @@ DOMAIN_OF = {"sales_metrics": "Sales", "sales_trends": "Sales", "abinbev_sales_m
 
 for view, key in CFG.get("my_view_tags", []):     # undo tags from an earlier run (e.g. another mode)
     try:
-        spark.sql(f"ALTER VIEW {FQ}.`{view}` UNSET TAGS ('{key}')")
+        spark.sql(f"ALTER VIEW {mvq(view)} UNSET TAGS ('{key}')")
     except Exception:
         pass
 
 tagged = []
 for view, sub in DOMAIN_OF.items():
     key = domain_of[sub].get("tag_key")
-    if not spark.catalog.tableExists(f"{FQ_PLAIN}.{view}"):
+    if not spark.catalog.tableExists(mv(view)):
         continue
     if not key:
-        print(f"⏭️  {view:24s} not tagged (no workshop domain)")
+        print(f"⏭️  {mv_name(view):40s} not tagged (no workshop domain)")
         continue
     try:
-        spark.sql(f"ALTER VIEW {FQ}.`{view}` SET TAGS ('{key}')")
+        spark.sql(f"ALTER VIEW {mvq(view)} SET TAGS ('{key}')")
         tagged.append((view, key))
-        print(f"🏷️  {view:24s} → {key}")
+        print(f"🏷️  {mv_name(view):40s} → {key}")
     except Exception as e:
-        print(f"⚠️ {view}: {str(e).splitlines()[0][:160]} (you need ASSIGN on tag '{key}')")
+        print(f"⚠️ {mv_name(view)}: {str(e).splitlines()[0][:160]} (you need ASSIGN on tag '{key}')")
 save_config(my_view_tags=tagged)
 '''),
 ("md", """
@@ -140,7 +158,7 @@ save_config(my_view_tags=tagged)
 One draft Page per key metric. Each Page names its owner and points to the certified metric view and measure that implement it. Re-running the cell replaces **your** drafts and nobody else's.
 """),
 ("py", r'''
-SUFFIX = "" if mode == "personal" else f" ({SLUG})"
+SUFFIX = "" if mode == "personal" else f" ({ME})"
 PAGES = [
     ("Net Revenue", "Sales", ["faturamento", "receita"], "Value after discounts in BRL, cancelled orders excluded.", "sales_metrics", "net_revenue"),
     ("Gross Margin %", "Sales", ["margem"], "(Net revenue - cost of goods sold) / net revenue.", "sales_metrics", "gross_margin_pct"),
@@ -156,10 +174,10 @@ for name in CFG.get("page_names", []):            # only the drafts YOU created 
         pass
 
 created = []
-for title, sub, syn, desc, mv, measure in PAGES:
-    if not spark.catalog.tableExists(f"{FQ_PLAIN}.{mv}"):
+for title, sub, syn, desc, view, measure in PAGES:
+    if not spark.catalog.tableExists(mv(view)):
         continue
-    body = (f"## Definition\n{desc}\n\n## How it is calculated\nCertified metric view `{FQ_PLAIN}.{mv}`, measure `{measure}`.\n\n"
+    body = (f"## Definition\n{desc}\n\n## How it is calculated\nCertified metric view `{mv(view)}`, measure `{measure}`.\n\n"
             f"## Owner\n{USER} (AI/BI workshop)")
     p = api("POST", "/api/2.0/knowledge/pages", body={"domain": domain_of[sub]["name"], "display_name": title + SUFFIX,
             "description": desc, "synonyms": syn, "body": body, "state": "DRAFT"})
@@ -168,7 +186,7 @@ for title, sub, syn, desc, mv, measure in PAGES:
 save_config(page_names=created)
 '''),
 ("md", """
-👉 Open **Discover → Domains** and find `AIBI Workshop - <you>`. Look at the subdomains, the tagged metric views and the draft Pages.
+👉 Open **Discover → Domains** and find `AIBI Workshop (<you>)`. Look at the subdomains, the tagged metric views and the draft Pages.
 
 * Everything here is a **draft**. Publishing a domain or Page makes it visible to the whole account, so in a shared workshop leave them as drafts. In a real rollout, a domain owner adds sections (*Certified metric views*, *Genie Agents*, *Business terms*) and publishes.
 * In production there is **one** Sales domain, owned by the business, and the Page names have no suffix. Personal domains are only a workshop device.

@@ -30,7 +30,7 @@ def uses_materialization(query):
     plan = "\n".join(r[0] for r in spark.sql("EXPLAIN EXTENDED " + query).collect())
     return "__materialization" in plan
 
-q = f"SELECT supplier, MEASURE(net_revenue) FROM {FQ}.sales_metrics GROUP BY ALL"
+q = f"SELECT supplier, MEASURE(net_revenue) FROM {mvq('sales_metrics')} GROUP BY ALL"
 print("served from a materialization:", uses_materialization(q), "(False until you add the block above)")
 '''),
 ("md", """

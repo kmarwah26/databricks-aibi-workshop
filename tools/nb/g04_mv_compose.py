@@ -18,7 +18,7 @@ A metric view can use **another metric view as its source**. Nothing is redefine
 ABINBEV_YAML = f"""
 version: 1.1
 comment: "AB InBev scorecard, built on the certified sales_metrics."
-source: {FQ_PLAIN}.sales_metrics
+source: {mv('sales_metrics')}
 filter: supplier = 'AB InBev'
 fields:
   - name: order_year
@@ -39,7 +39,7 @@ create_metric_view("abinbev_sales_metrics", ABINBEV_YAML)
 '''),
 ("sql", """
 SELECT brand, MEASURE(net_revenue) AS net_revenue, ROUND(MEASURE(gross_margin_pct) * 100, 1) AS gm_pct
-FROM abinbev_sales_metrics
+FROM IDENTIFIER(abinbev_sales_mv)
 WHERE order_year = 2026
 GROUP BY ALL ORDER BY net_revenue DESC
 """),
@@ -47,7 +47,7 @@ GROUP BY ALL ORDER BY net_revenue DESC
 EXEC_YAML = f"""
 version: 1.1
 comment: "Executive layer on the certified sales_metrics: on-trade vs. off-trade, 2025 onwards."
-source: {FQ_PLAIN}.sales_metrics
+source: {mv('sales_metrics')}
 filter: order_year >= 2025
 fields:
   - name: order_year
@@ -68,7 +68,7 @@ create_metric_view("g04_exec_kpis", EXEC_YAML)
 ("sql", """
 SELECT order_year, trade, MEASURE(net_revenue) AS net_revenue, ROUND(MEASURE(gross_margin_pct) * 100, 1) AS gm_pct,
        MEASURE(discount_investment) AS discount_investment
-FROM g04_exec_kpis
+FROM IDENTIFIER(g04_exec_kpis_mv)
 GROUP BY ALL ORDER BY order_year, trade
 """),
 ("md", """
@@ -78,7 +78,7 @@ GROUP BY ALL ORDER BY order_year, trade
 PEPSICO_YAML = f"""
 version: 1.1
 comment: "PepsiCo view: all certified fields and measures of sales_metrics, filtered to PepsiCo."
-source: {FQ_PLAIN}.sales_metrics
+source: {mv('sales_metrics')}
 filter: supplier = 'PepsiCo'
 fields:
   - expr: source.*
@@ -89,7 +89,7 @@ create_metric_view("g04_pepsico_sales", PEPSICO_YAML)
 '''),
 ("sql", """
 SELECT category, MEASURE(net_revenue) AS net_revenue, ROUND(MEASURE(gross_margin_pct) * 100, 1) AS gm_pct
-FROM g04_pepsico_sales
+FROM IDENTIFIER(g04_pepsico_sales_mv)
 WHERE order_year = 2026
 GROUP BY ALL ORDER BY net_revenue DESC
 """),
@@ -125,9 +125,9 @@ create_metric_view("g04_scenarios", SCENARIO_YAML)
 '''),
 ("sql", """
 SELECT 'today' AS scenario, MEASURE(net_revenue_scenario) AS net_revenue, ROUND(MEASURE(margin_pct_scenario) * 100, 1) AS gm_pct
-FROM g04_scenarios WHERE order_year = 2026
+FROM IDENTIFIER(g04_scenarios_mv) WHERE order_year = 2026
 UNION ALL
 SELECT '+4% price', MEASURE(net_revenue_scenario), ROUND(MEASURE(margin_pct_scenario) * 100, 1)
-FROM g04_scenarios(price_increase_pct => 4) WHERE order_year = 2026
+FROM IDENTIFIER(g04_scenarios_mv)(price_increase_pct => 4) WHERE order_year = 2026
 """),
 ]

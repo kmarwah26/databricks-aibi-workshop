@@ -19,6 +19,8 @@ Breaks happen whenever the room needs them, so the agenda lists durations only.
 | `05_Genie_Self_Service` | Genie Agents on metric views · context (incl. the `sales_trends` window-measure view) · benchmarks · operations | 35 |
 | `06_Databricks_Apps` | Use cases · build/deploy · auth · operations (+ patterns appendix) | 25 |
 
+Every metric view is named after its owner (`sales_metrics_<user>`, in schema `aibi_wshp_<user>`). `%sql` cells reach it through a per-session SQL variable, e.g. `FROM IDENTIFIER(sales_mv)`. See `aibi_config.py`.
+
 ## Repository layout
 
 ```
@@ -39,8 +41,8 @@ tools/                     generators: diagrams.py → render_png.py → build_n
 5. **Dry-run `01_Setup_and_Agenda`** (~2 min) and `02_Metric_Views` end-to-end on the event workspace. Some features depend on the runtime: window `offset`, composed metric views, SQL certification tagging and materialization. The cells catch those failures and print a note.
 6. **Apps demo (module 4):** pre-deploy `apps/sales_pulse` (update `METRIC_VIEW` / `REQUESTS_TABLE` in `app/app.yaml`, add the `sql-warehouse` resource, enable the `sql` user scope, grant the app service principal as shown in the notebook).
 7. **Genie (module 3):** optionally pre-build a reference Genie Agent so slower attendees can follow along.
-8. **Discover domains (`02b_Domains_and_Pages`):** domains are backed by **account-wide** governed tags, so the notebook gives every attendee a personal root domain `AIBI Workshop - <user>` with *Sales*, *Finance* and *Supply Chain* subdomains, and only touches objects whose IDs it saved for that user. This needs permission to create governed tags plus `MANAGE DISCOVER`. If attendees don't have them, either grant them or pre-create shared domains `AIBI Workshop/Sales`, `/Finance`, `/Supply Chain` and grant **ASSIGN** on those tags. The notebook then uses them and suffixes Page names with the user name. Without either, Pages go to the General domain as drafts.
-9. **After the workshop:** drop the `aibi_wshp_*` schemas. Remove each attendee's `AIBI Workshop - <user>` domains, governed tags and draft Pages (IDs are saved in `/Workspace/Users/<user>/.aibi_workshop/config.json`; a dedicated clean-up notebook is planned). Delete the "Commercial Performance (…)" and "Supply Chain Ops (…)" Genie Agents, the draft dashboards, the draft Pages and any `sales-pulse-*` apps.
+8. **Discover domains (`02b_Domains_and_Pages`):** domains are backed by **account-wide** governed tags, so the notebook gives every attendee a personal root domain `AIBI Workshop (<user>)` with subdomains `Sales (<user>)`, `Finance (<user>)` and `Supply Chain (<user>)`, and only touches objects whose IDs it saved for that user. This needs permission to create governed tags plus `MANAGE DISCOVER`. If attendees don't have them, either grant them or pre-create shared domains `AIBI Workshop/Sales`, `/Finance`, `/Supply Chain` and grant **ASSIGN** on those tags. The notebook then uses them and suffixes Page names with the user name. Without either, Pages go to the General domain as drafts.
+9. **After the workshop:** drop the `aibi_wshp_*` schemas. Remove each attendee's `AIBI Workshop (<user>)` domains, governed tags and draft Pages (IDs are saved in `/Workspace/Users/<user>/.aibi_workshop/config.json`; a dedicated clean-up notebook is planned). Delete the "Commercial Performance (…)" and "Supply Chain Ops (…)" Genie Agents, the draft dashboards, the draft Pages and any `sales-pulse-*` apps.
 
 ## Regenerating content
 

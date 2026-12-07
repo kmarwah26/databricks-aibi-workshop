@@ -35,8 +35,8 @@ create_metric_view("g02_fanout_wrong", FANOUT_YAML)
 ("sql", """
 SELECT w.region, MEASURE(w.target_wrong) AS target_wrong, p.target_right,
        ROUND(MEASURE(w.target_wrong) / p.target_right) AS inflation_factor
-FROM g02_fanout_wrong w
-JOIN (SELECT region, MEASURE(target_revenue) AS target_right FROM plan_vs_actual_metrics
+FROM IDENTIFIER(g02_fanout_wrong_mv) w
+JOIN (SELECT region, MEASURE(target_revenue) AS target_right FROM IDENTIFIER(plan_vs_actual_mv)
       WHERE month = DATE'2026-03-01' GROUP BY ALL) p ON p.region = w.region
 WHERE w.month = DATE'2026-03-01'
 GROUP BY w.region, p.target_right
@@ -49,7 +49,7 @@ The inflation factor equals the number of order lines in that region-month. **Fi
 "How many customers do we have, what's their credit limit, and how much did they buy?" The grain is **customer**, but each customer has many sales lines. With `cardinality: one_to_many`, measures on the source stay at customer grain, and measures on `sales` aggregate the sales lines correctly.
 """),
 ("py", r'''
-spark.sql(f"DROP VIEW IF EXISTS {FQ}.g02_fanout_wrong")
+spark.sql(f"DROP VIEW IF EXISTS {mvq('g02_fanout_wrong')}")
 
 CUSTOMER_METRICS_YAML = f"""
 version: 1.1
@@ -84,7 +84,7 @@ create_metric_view("customer_metrics", CUSTOMER_METRICS_YAML)
 ("sql", """
 SELECT channel, MEASURE(customers) AS customers, MEASURE(total_credit_limit) AS credit_limit,
        MEASURE(net_revenue) AS net_revenue, MEASURE(buying_customers) AS buying_customers
-FROM customer_metrics
+FROM IDENTIFIER(customer_mv)
 GROUP BY ALL ORDER BY net_revenue DESC
 """),
 ("sql", """

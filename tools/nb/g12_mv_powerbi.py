@@ -96,8 +96,8 @@ pbi_check("sales_metrics_pbi");
 ("md", "Reconcile it with the certified view before publishing:"),
 ("sql", """
 SELECT a.supplier, a.net_revenue AS certified, b.net_revenue AS power_bi_ready, a.net_revenue = b.net_revenue AS matches
-FROM (SELECT supplier, MEASURE(net_revenue) AS net_revenue FROM sales_metrics WHERE order_year = 2025 GROUP BY ALL) a
-JOIN (SELECT supplier, MEASURE(net_revenue) AS net_revenue FROM sales_metrics_pbi WHERE order_year = 2025 GROUP BY ALL) b
+FROM (SELECT supplier, MEASURE(net_revenue) AS net_revenue FROM IDENTIFIER(sales_mv) WHERE order_year = 2025 GROUP BY ALL) a
+JOIN (SELECT supplier, MEASURE(net_revenue) AS net_revenue FROM IDENTIFIER(sales_pbi_mv) WHERE order_year = 2025 GROUP BY ALL) b
   USING (supplier)
 ORDER BY a.supplier
 """),

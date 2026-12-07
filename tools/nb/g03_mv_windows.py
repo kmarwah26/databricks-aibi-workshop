@@ -74,7 +74,7 @@ create_metric_view("g03_time_cookbook", COOKBOOK_YAML)
 ("sql", """
 SELECT order_month, MEASURE(rev) AS net_revenue, ROUND(MEASURE(mom_pct), 1) AS mom_pct, ROUND(MEASURE(yoy_pct), 1) AS yoy_pct,
        MEASURE(rev_rolling_3m) AS rolling_3m, MEASURE(rev_qtd) AS qtd, MEASURE(rev_ytd) AS ytd
-FROM g03_time_cookbook
+FROM IDENTIFIER(g03_time_cookbook_mv)
 WHERE order_month BETWEEN DATE'2026-01-01' AND DATE'2026-07-01'
 GROUP BY ALL ORDER BY order_month
 """),
@@ -84,7 +84,7 @@ GROUP BY ALL ORDER BY order_month
 """),
 ("sql", """
 SELECT order_day, MEASURE(customers_7d) AS active_customers_last_7_days
-FROM g03_time_cookbook
+FROM IDENTIFIER(g03_time_cookbook_mv)
 WHERE order_day BETWEEN DATE'2026-06-01' AND DATE'2026-06-07'
 GROUP BY ALL ORDER BY order_day
 """),
@@ -126,7 +126,7 @@ create_metric_view("receivables_metrics", RECEIVABLES_YAML)
 -- Grouped by year: closing = the December (or last) snapshot; the naive sum adds up 12 balances
 SELECT snapshot_year, MEASURE(closing_receivables) AS closing_receivables,
        ROUND(MEASURE(overdue_share) * 100, 1) AS overdue_pct, MEASURE(naive_sum_wrong) AS naive_sum_wrong
-FROM receivables_metrics
+FROM IDENTIFIER(receivables_mv)
 GROUP BY ALL ORDER BY snapshot_year
 """),
 ("md", """

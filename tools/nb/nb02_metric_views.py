@@ -86,6 +86,8 @@ measures: [...]
 $$
 ```
 In the cells below, `create_metric_view("name", yaml)` runs exactly this statement with **your** catalog and schema filled in. In production, keep the YAML in Git and deploy it the same way.
+
+**Your views carry your name.** Everyone in the room builds the same views, so `create_metric_view("sales_metrics", …)` creates **`sales_metrics_<you>`**. That makes yours easy to find in Catalog Explorer, Discover, dashboards and Genie. The `%sql` cells refer to your views through a SQL session variable that only exists in your session, for example `FROM IDENTIFIER(sales_mv)`. It always points at your own view, even when everyone runs the same notebook.
 """),
 ("py", r'''
 SALES_METRICS_YAML = f"""
@@ -233,7 +235,7 @@ create_metric_view("sales_metrics", SALES_METRICS_YAML)
 * `display_name`, `synonyms`, `format` and `comment` are picked up by dashboards, Genie and Power BI.
 
 ### Query it with `MEASURE()`
-Select fields, wrap measures in `MEASURE()`, and `GROUP BY ALL`.
+Select fields, wrap measures in `MEASURE()`, and `GROUP BY ALL`. (`IDENTIFIER(sales_mv)` is your `sales_metrics_<you>`.)
 
 {{img:01_measure_query_time}}
 """),
@@ -241,25 +243,25 @@ Select fields, wrap measures in `MEASURE()`, and `GROUP BY ALL`.
 -- Net revenue, margin and AOV by supplier in 2025
 SELECT supplier, MEASURE(net_revenue) AS net_revenue, MEASURE(gross_margin_pct) AS gross_margin_pct,
        MEASURE(avg_order_value) AS aov, MEASURE(active_customers) AS active_customers
-FROM sales_metrics
+FROM IDENTIFIER(sales_mv)
 WHERE order_year = 2025
 GROUP BY ALL ORDER BY net_revenue DESC
 """),
 ("sql", """
 -- Same view, different grain: monthly beer revenue in the Nordeste (summer & Carnival peaks)
 SELECT order_month, MEASURE(net_revenue) AS net_revenue, MEASURE(cases_sold) AS cases
-FROM sales_metrics
+FROM IDENTIFIER(sales_mv)
 WHERE category = 'Beer' AND region = 'Nordeste' AND order_year = 2025
 GROUP BY ALL ORDER BY order_month
 """),
 ("sql", """
 -- Why query-time aggregation matters: averaging brand margins gives the wrong company margin
 WITH per_brand AS (
-  SELECT brand, MEASURE(gross_margin_pct) AS gm FROM sales_metrics WHERE supplier = 'PepsiCo' AND order_year = 2026 GROUP BY ALL)
+  SELECT brand, MEASURE(gross_margin_pct) AS gm FROM IDENTIFIER(sales_mv) WHERE supplier = 'PepsiCo' AND order_year = 2026 GROUP BY ALL)
 SELECT 'average of brand margins (wrong)' AS method, ROUND(AVG(gm) * 100, 2) AS gross_margin_pct FROM per_brand
 UNION ALL
 SELECT 'metric view (right)', ROUND(MEASURE(gross_margin_pct) * 100, 2)
-FROM sales_metrics WHERE supplier = 'PepsiCo' AND order_year = 2026
+FROM IDENTIFIER(sales_mv) WHERE supplier = 'PepsiCo' AND order_year = 2026
 """),
 ("md", """
 ---
@@ -315,7 +317,7 @@ create_metric_view("plan_vs_actual_metrics", PLAN_VS_ACTUAL_YAML)
 ("sql", """
 SELECT quarter, region, MEASURE(actual_revenue) AS actual, MEASURE(target_revenue) AS target,
        ROUND(MEASURE(attainment) * 100, 1) AS attainment_pct
-FROM plan_vs_actual_metrics
+FROM IDENTIFIER(plan_vs_actual_mv)
 WHERE year = 2026
 GROUP BY ALL ORDER BY quarter, attainment_pct
 """),
@@ -386,7 +388,7 @@ create_metric_view("fulfillment_metrics", FULFILLMENT_YAML)
 ("sql", """
 SELECT distribution_center, ROUND(MEASURE(otif_rate) * 100, 1) AS otif_pct, ROUND(MEASURE(late_rate) * 100, 1) AS late_pct,
        ROUND(MEASURE(fill_rate) * 100, 1) AS fill_pct, ROUND(MEASURE(avg_lead_time_days), 1) AS lead_days
-FROM fulfillment_metrics
+FROM IDENTIFIER(fulfillment_mv)
 WHERE delivery_year = 2026
 GROUP BY ALL ORDER BY otif_pct
 """),
@@ -399,8 +401,8 @@ Mark trusted views as **certified**. Consumers then only need `SELECT` on the me
 """),
 ("py", r'''
 for v in ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics"]:
-    spark.sql(f"ALTER VIEW {FQ}.{v} SET TAGS ('system.certification_status' = 'certified')")
-    print(f"✅ certified {v}")
+    spark.sql(f"ALTER VIEW {mvq(v)} SET TAGS ('system.certification_status' = 'certified')")
+    print(f"✅ certified {mv_name(v)}")
 '''),
 ("md", """
 ### Power BI (Beta)
@@ -414,7 +416,7 @@ Publish a metric view to Power BI from Catalog Explorer (*Publish → Publish to
 Reconcile the metric view against a plain query on the source table. Run this as a test whenever the YAML changes.
 """),
 ("sql", """
-SELECT (SELECT MEASURE(net_revenue) FROM sales_metrics)                          AS metric_view,
+SELECT (SELECT MEASURE(net_revenue) FROM IDENTIFIER(sales_mv))                          AS metric_view,
        (SELECT SUM(net_amount) FROM sales WHERE status <> 'Cancelled')            AS source_table,
        metric_view = source_table                                                  AS reconciles
 """),
@@ -423,20 +425,20 @@ SELECT (SELECT MEASURE(net_revenue) FROM sales_metrics)                         
 **Problem 1:** there is now exactly one 2025 net revenue, and it matches Finance's number from §1.
 """),
 ("sql", """
-SELECT MEASURE(net_revenue) / 1e6 AS net_revenue_2025_brl_m FROM sales_metrics WHERE order_year = 2025
+SELECT MEASURE(net_revenue) / 1e6 AS net_revenue_2025_brl_m FROM IDENTIFIER(sales_mv) WHERE order_year = 2025
 """),
 ("md", """
 **Problem 2:** the Nordeste's Q1 2026 result against target and its delivery performance, each from its certified view and each at the right grain.
 """),
 ("sql", """
 SELECT 'Q1 2026 target attainment' AS kpi, ROUND(MEASURE(attainment) * 100, 1) AS pct
-FROM plan_vs_actual_metrics WHERE region = 'Nordeste' AND quarter = '2026-Q1'
+FROM IDENTIFIER(plan_vs_actual_mv) WHERE region = 'Nordeste' AND quarter = '2026-Q1'
 UNION ALL
 SELECT 'Q1 2026 OTIF', ROUND(MEASURE(otif_rate) * 100, 1)
-FROM fulfillment_metrics WHERE region = 'Nordeste' AND delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
+FROM IDENTIFIER(fulfillment_mv) WHERE region = 'Nordeste' AND delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 UNION ALL
 SELECT 'Q1 2026 OTIF, all regions', ROUND(MEASURE(otif_rate) * 100, 1)
-FROM fulfillment_metrics WHERE delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
+FROM IDENTIFIER(fulfillment_mv) WHERE delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 """),
 ("md", """
 The Nordeste reached about **96%** of its Q1 target, and its OTIF is about **4.5 points below** the company average. So the gap isn't only commercial: deliveries out of **CD Recife** (see the OTIF-by-DC query in §4) are part of the story. Two certified views answered it in seconds, with no spreadsheet reconciliation.

@@ -52,7 +52,7 @@ create_metric_view("g01_format_gallery", FORMAT_GALLERY_YAML)
 '''),
 ("sql", """
 SELECT order_month, MEASURE(net_revenue_brl), MEASURE(cases_sold), MEASURE(discount_rate)
-FROM g01_format_gallery
+FROM IDENTIFIER(g01_format_gallery_mv)
 WHERE order_month >= DATE'2026-07-01'
 GROUP BY ALL ORDER BY order_month
 """),
@@ -76,7 +76,7 @@ try:
 except Exception as e:
     print("❌ expected error:", str(e).splitlines()[0][:200])
 create_metric_view("g01_bad", BAD.replace("comment: Grain: one order line", 'comment: "Grain: one order line"'))
-spark.sql(f"DROP VIEW IF EXISTS {FQ}.g01_bad")
+spark.sql(f"DROP VIEW IF EXISTS {mvq('g01_bad')}")
 '''),
 ("md", """
 * Quote values containing `: `. Use `source: >-` for multi-line SQL. Spaces only, no tabs.
@@ -84,5 +84,5 @@ spark.sql(f"DROP VIEW IF EXISTS {FQ}.g01_bad")
 
 Inspect any metric view's definition with `SHOW CREATE TABLE`:
 """),
-("sql", "SHOW CREATE TABLE sales_metrics"),
+("sql", "SHOW CREATE TABLE IDENTIFIER(sales_mv)"),
 ]
