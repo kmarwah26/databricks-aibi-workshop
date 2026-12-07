@@ -281,6 +281,16 @@ measures:
 """
 create_metric_view("plan_vs_actual_metrics", PLAN_VS_ACTUAL_YAML)
 '''),
+("md", """
+**How this one is defined differently from `sales_metrics`**
+
+| | `sales_metrics` | `plan_vs_actual_metrics` |
+|---|---|---|
+| `source` | A **table** (`sales`) | A **SQL query** that first sums sales to region × month, then joins them to the targets |
+| Grain | One order line | One **region × month** |
+| `joins` | Customer and product in the YAML | None: the join happens inside the source query, where any join type is allowed (here a `LEFT JOIN`, so a month with no sales still shows its target) |
+| Measures | Sums over raw line amounts | Sums over values that are **already aggregated**, which is safe because each region-month appears exactly once |
+"""),
 ("sql", """
 SELECT quarter, region, MEASURE(actual_revenue) AS actual, MEASURE(target_revenue) AS target,
        ROUND(MEASURE(attainment) * 100, 1) AS attainment_pct
@@ -331,6 +341,19 @@ measures:
 """
 create_metric_view("fulfillment_metrics", FULFILLMENT_YAML)
 '''),
+("md", """
+**How this one is defined differently from the other two**
+
+| | `sales_metrics` | `plan_vs_actual_metrics` | `fulfillment_metrics` |
+|---|---|---|---|
+| `source` | `sales` table | SQL query | The **same `sales` table** as `sales_metrics` |
+| `filter` | `status <> 'Cancelled'` | in the query | **`status = 'Delivered'`**: only lines that reached the customer |
+| Time fields | from `order_date` | from the target month | from **`delivery_date`**: a June order delivered in July counts in July |
+| `joins` | customer + product | none | **customer only** (for region) |
+| Measures | money: sums of BRL | money: sums of BRL | **rates**: share of lines (`COUNT_IF(...) / COUNT(1)`) |
+
+Same table, different question: one view per business lens, instead of one view that tries to serve every team.
+"""),
 ("sql", """
 SELECT distribution_center, ROUND(MEASURE(otif_rate) * 100, 1) AS otif_pct, ROUND(MEASURE(late_rate) * 100, 1) AS late_pct
 FROM IDENTIFIER(fulfillment_mv)
