@@ -162,10 +162,11 @@ Add a bar chart of gross margin % by supplier (SUM(gross_margin) / SUM(net_reven
 ```
 """),
 ("md", """
-**Prompt 2 · supply chain page**
+**Prompt 2 · supply chain: when and where deliveries slip**
 ```text
-Add a page "Supply chain" using the otif dataset with two charts: a line chart of OTIF % by month (SUM(otif_lines) / SUM(delivered_lines), shown as a percentage), and a bar chart of late delivery % by distribution center (SUM(late_lines) / SUM(delivered_lines), shown as a percentage), sorted from highest to lowest.
+Add a page "Supply chain: when and where deliveries slip" using the otif dataset with two charts: (1) a line chart of OTIF % by month split by region, where OTIF % = SUM(otif_lines) / SUM(delivered_lines), shown as a percentage; (2) a heatmap of late delivery % with distribution center on the y-axis and month on the x-axis, where late delivery % = SUM(late_lines) / SUM(delivered_lines).
 ```
+**What to look for:** every **December** the whole network slips (late lines jump from about 8% to over 10%), with a smaller bump in February around Carnival. The gap between regions doesn't close: **CD Manaus** and **CD Recife** are the darkest rows of the heatmap, and the North and Northeast lines sit well below the South and Southeast.
 """),
 ("md", """
 ---
