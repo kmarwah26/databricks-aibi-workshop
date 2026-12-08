@@ -1,8 +1,8 @@
-NAME = "03_AIBI_Dashboards"
+NAME = "05_AIBI_Dashboards"
 
 CELLS = [
 ("md", """
-# Module 2 · AI/BI Dashboards
+# Module 3 · AI/BI Dashboards
 Build the **Commercial Overview** dashboard for regional sales and category managers, on top of the certified metric views from module 1.
 
 {{img:02_dashboard_design}}
@@ -182,6 +182,6 @@ Add a page "Supply chain" with OTIF by distribution center by month from the oti
 * **Embedded credentials** (used above) show data through your access. **Individual credentials** apply each viewer's row-level security.
 * Add a **schedule** and **subscriptions**, and enable **Genie** so viewers can ask follow-up questions.
 
-➡️ Next: **`04_Genie_Self_Service`**
+➡️ Next: **`06_Databricks_Apps`**
 """),
 ]

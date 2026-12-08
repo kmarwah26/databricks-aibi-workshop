@@ -1,4 +1,4 @@
-# AI/BI onsite workshop: Metric Views, Dashboards, Genie, Apps
+# AI/BI onsite workshop: Metric Views, Genie, Dashboards, Apps
 
 Self-contained Databricks notebooks with key concepts, embedded diagrams, hands-on labs and facilitator notes.
 
@@ -13,9 +13,9 @@ The *Ontology Builder* topic is **out of scope** because the feature is still in
 | `02_Metric_Views` | Business problems · semantic layer · MEASURE() · three certified views · certification · reconciliation |
 | `02b_Domains_and_Pages` | Personal Discover domains, tagging, draft Pages (multi-user safe) |
 | `03_Metric_Views_Deep_Dive` | Reference: six modeling pitfalls (fan-out, customer grain, time comparisons, balances, copy-paste variants, performance), each with a diagram, the wrong number and the fix |
-| `04_AIBI_Dashboards` | Foundations · design · interactivity · publishing (+ design guide appendix) |
-| `05_Genie_Self_Service` | One Genie Agent on the three certified metric views · best practices · benchmarks · operations |
-| `06_Databricks_Apps` | Use cases · build/deploy · auth · operations (+ patterns appendix) |
+| `04_Genie_Self_Service` | One Genie Agent on the three certified metric views · best practices · benchmarks · operations |
+| `05_AIBI_Dashboards` | Build, extend with Genie Code, interactivity, publishing |
+| `06_Databricks_Apps` | Use cases · build/deploy · auth · operations |
 
 Every metric view is named after its owner (`sales_metrics_<user>`, in schema `aibi_wshp_<user>`). `%sql` cells reach it through a per-session SQL variable, e.g. `FROM IDENTIFIER(sales_mv)`. See `aibi_config.py`.
 
@@ -35,12 +35,11 @@ tools/                     generators: diagrams.py → render_png.py → build_n
 1. **Import** the `notebooks/` folder into a shared workspace folder (Workspace → Import, or `databricks workspace import-dir notebooks /Workspace/Shared/bees_workshop`). Keep all notebooks and `aibi_config.py` in the **same folder**.
 2. **Compute:** attendees use serverless notebook compute, or DBR 17.3 LTS+. You need a **serverless SQL warehouse** for dashboards, Genie and apps.
 3. **Permissions:** attendees need `USE CATALOG` + `CREATE SCHEMA` on the target catalog (default `main`, changeable via widget). Each attendee gets their own schema `aibi_wshp_<user>`. Attendees enter the catalog once in `01_Setup_and_Agenda`. Everything else reads the saved settings.
-4. **System tables** (monitoring cells in modules 3–4): grant `SELECT` on `system.query.history`, `system.billing.*`, `system.compute.*`, `system.access.audit`, or present those cells from an admin screen.
-5. **Dry-run `01_Setup_and_Agenda`** and `02_Metric_Views` end-to-end on the event workspace. Some features depend on the runtime: window `offset`, composed metric views, SQL certification tagging and materialization. The cells catch those failures and print a note.
-6. **Apps demo (module 4):** pre-deploy `apps/sales_pulse` (update `METRIC_VIEW` / `REQUESTS_TABLE` in `app/app.yaml`, add the `sql-warehouse` resource, enable the `sql` user scope, grant the app service principal as shown in the notebook).
-7. **Genie (module 3):** optionally pre-build a reference Genie Agent so slower attendees can follow along.
-8. **Discover domains (`02b_Domains_and_Pages`):** domains are backed by **account-wide** governed tags, so the notebook gives every attendee a personal root domain `AIBI Workshop (<user>)` with subdomains `Sales (<user>)`, `Finance (<user>)` and `Supply Chain (<user>)`, and only touches objects whose IDs it saved for that user. This needs permission to create governed tags plus `MANAGE DISCOVER`. If attendees don't have them, either grant them or pre-create shared domains `AIBI Workshop/Sales`, `/Finance`, `/Supply Chain` and grant **ASSIGN** on those tags. The notebook then uses them and suffixes Page names with the user name. Without either, Pages go to the General domain as drafts.
-9. **After the workshop:** drop the `aibi_wshp_*` schemas. Remove each attendee's `AIBI Workshop (<user>)` domains, governed tags and draft Pages (IDs are saved in `/Workspace/Users/<user>/.aibi_workshop/config.json`; a dedicated clean-up notebook is planned). Delete the "Distribuidora Brasil Analyst (…)" Genie Agents, the draft dashboards, the draft Pages and any `sales-pulse-*` apps.
+4. **Dry-run `01_Setup_and_Agenda`** and `02_Metric_Views` end-to-end on the event workspace. Some features depend on the runtime: window `offset`, composed metric views, SQL certification tagging and materialization. The cells catch those failures and print a note.
+5. **Apps demo (module 4):** pre-deploy `apps/sales_pulse` (update `METRIC_VIEW` / `REQUESTS_TABLE` in `app/app.yaml`, add the `sql-warehouse` resource, enable the `sql` user scope, grant the app service principal as shown in the notebook).
+6. **Genie (module 2):** optionally pre-build a reference Genie Agent so slower attendees can follow along.
+7. **Discover domains (`02b_Domains_and_Pages`):** domains are backed by **account-wide** governed tags, so the notebook gives every attendee a personal root domain `AIBI Workshop (<user>)` with subdomains `Sales (<user>)`, `Finance (<user>)` and `Supply Chain (<user>)`, and only touches objects whose IDs it saved for that user. This needs permission to create governed tags plus `MANAGE DISCOVER`. If attendees don't have them, either grant them or pre-create shared domains `AIBI Workshop/Sales`, `/Finance`, `/Supply Chain` and grant **ASSIGN** on those tags. The notebook then uses them and suffixes Page names with the user name. Without either, Pages go to the General domain as drafts.
+8. **After the workshop:** drop the `aibi_wshp_*` schemas. Remove each attendee's `AIBI Workshop (<user>)` domains, governed tags and draft Pages (IDs are saved in `/Workspace/Users/<user>/.aibi_workshop/config.json`; a dedicated clean-up notebook is planned). Delete the "Distribuidora Brasil Analyst (…)" Genie Agents, the draft dashboards, the draft Pages and any `sales-pulse-*` apps.
 
 ## Regenerating content
 

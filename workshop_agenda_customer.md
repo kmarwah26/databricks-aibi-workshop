@@ -12,9 +12,9 @@ Build an end-to-end self-service analytics flow on Databricks: define trusted me
 |---|---|
 | **Kickoff** | Goals, recap of the previous Metric Views session, environment check |
 | **Lab 1: Metric Views and Ontology** | Extend a metric view with advanced measures and business semantics |
-| **Lab 2: AI/BI Dashboards** | Build and publish a dashboard on the metric view |
+| **Lab 2: Self-Service with Genie** | Create a Genie space on the metric view, then test and improve its answers |
 | *Break* | |
-| **Lab 3: Self-Service with Genie** | Create a Genie space on the metric view, then test and improve its answers |
+| **Lab 3: AI/BI Dashboards** | Build and publish a dashboard on the metric view |
 | **Lab 4: Cost and Query Optimization** | Use system tables to find cost drivers and diagnose a slow query |
 | **Databricks Apps: Best Practices** | Architecture, security and dev lifecycle best practices |
 | **Wrap-up** | Recap and next steps |
@@ -22,7 +22,7 @@ Build an end-to-end self-service analytics flow on Databricks: define trusted me
 ## What You'll Leave With
 
 - A metric view with business semantics, used as one trusted source for metrics
-- A dashboard and a Genie space built on that metric view
+- A Genie space and a dashboard built on that metric view
 - Reusable queries for monitoring cost and performance
 - Best practices for building and running Databricks Apps
 

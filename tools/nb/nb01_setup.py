@@ -3,7 +3,7 @@ NAME = "01_Setup_and_Agenda"
 CELLS = [
 ("md", """
 # AI/BI on Databricks · Onsite Workshop
-From raw tables to **certified metrics**, then **dashboards**, **Genie Agents** and **apps** on top of them.
+From raw tables to **certified metrics**, then **Genie Agents**, **dashboards** and **apps** on top of them.
 
 {{img:00_agenda}}
 

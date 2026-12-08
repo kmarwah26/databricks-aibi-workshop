@@ -120,8 +120,8 @@ def agenda():
         ("Welcome & objectives", 5, SLATE_L, NAVY, "Setup once - the settings carry through every notebook"),
         ("1 · Metric Views", 40, BLUE_L, BLUE, "Business problems · semantic layer · MEASURE() · certified views"),
         ("1b · Domains & Pages", 10, BLUE_L, BLUE, "Your own Discover domains, tagged views and draft Pages"),
-        ("2 · AI/BI Dashboards", 25, GREEN_L, GREEN, "Design · interactivity · publishing"),
-        ("3 · Genie self-service", 35, PURPLE_L, PURPLE, "One Genie Agent on the metric views · best practices · benchmarks"),
+        ("2 · Genie self-service", 35, PURPLE_L, PURPLE, "One Genie Agent on the metric views · best practices · benchmarks"),
+        ("3 · AI/BI Dashboards", 25, GREEN_L, GREEN, "Design · interactivity · publishing"),
         ("4 · Databricks Apps", 25, AMBER_L, AMBER, "Use cases · build/deploy · auth · operations"),
         ("Wrap-up & next steps", 5, SLATE_L, NAVY, ""),
     ]

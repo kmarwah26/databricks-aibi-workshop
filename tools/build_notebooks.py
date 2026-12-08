@@ -53,8 +53,8 @@ LAYOUT = [
     ("02_Metric_Views", "nb02_metric_views", []),
     ("02b_Domains_and_Pages", "nb02b_domains_pages", []),
     ("03_Metric_Views_Deep_Dive", None, [m for m, _ in PARTS]),
-    ("04_AIBI_Dashboards", "nb03_dashboards", []),
-    ("05_Genie_Self_Service", "nb04_genie", []),
+    ("04_Genie_Self_Service", "nb04_genie", []),
+    ("05_AIBI_Dashboards", "nb03_dashboards", []),
     ("06_Databricks_Apps", "nb05_apps", []),
 ]
 GUIDE_LABEL = {**{f"{n:02d}" if n < 8 else "12": f"Deep Dive Part {n}" for _, n in PARTS},
@@ -88,8 +88,7 @@ def load(name):
 def retext(src):
     """Rename notebooks/guides to the consolidated 7-notebook layout."""
     for old, new in [("06_Cost_and_Query_Optimization", "07_Cost_and_Query_Optimization"),
-                     ("05_Databricks_Apps", "06_Databricks_Apps"), ("04_Genie_Self_Service", "05_Genie_Self_Service"),
-                     ("03_AIBI_Dashboards", "04_AIBI_Dashboards"), ("`00_Config`", "`aibi_config`"),
+                     ("`00_Config`", "`aibi_config`"),
                      ("00_Config", "aibi_config")]:
         src = src.replace(old, new)
     src = src.replace("guides/ (G01–G07)", "`03_Metric_Views_Deep_Dive`").replace("G01–G07", "Deep Dive Parts 1–8")

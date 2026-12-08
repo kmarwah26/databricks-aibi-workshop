@@ -424,6 +424,6 @@ Joins and grain, window measures, composability and materialization are covered 
 
 📚 [Metric views](https://docs.databricks.com/aws/en/metric-views/) · [YAML reference](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference)
 
-➡️ Next: **`02b_Domains_and_Pages`**, then **`04_AIBI_Dashboards`**
+➡️ Next: **`02b_Domains_and_Pages`**, then **`04_Genie_Self_Service`**
 """),
 ]

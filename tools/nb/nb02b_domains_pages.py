@@ -68,6 +68,6 @@ save_config(page_names=created)
 
 Everything here stays a **draft**, because publishing makes it visible to the whole account. In production there is **one** Sales domain owned by the business, and no name suffixes.
 
-➡️ Next: **`04_AIBI_Dashboards`**
+➡️ Next: **`04_Genie_Self_Service`**
 """),
 ]

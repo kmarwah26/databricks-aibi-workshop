@@ -2,7 +2,7 @@ NAME = "04_Genie_Self_Service"
 
 CELLS = [
 ("md", """
-# Module 3 · Self-service with Genie
+# Module 2 · Self-service with Genie
 Build **one Genie Agent** on the certified metric views from `02_Metric_Views`, apply the best practices, then measure how accurate it is.
 
 | Genie Agent | For | Data |
@@ -223,6 +223,6 @@ print(f"Accuracy: {sum(r[1] == '✅' for r in results)}/{len(results)}")
 
 📚 [Genie Agents](https://docs.databricks.com/aws/en/genie-agents/concepts) · [Benchmarks](https://docs.databricks.com/aws/en/genie-agents/monitor) · [Genie API](https://docs.databricks.com/aws/en/genie/conversation-api)
 
-➡️ Next: **`05_Databricks_Apps`**
+➡️ Next: **`05_AIBI_Dashboards`**
 """),
 ]
