@@ -20,7 +20,7 @@ import json
 DATASETS = {
     "kpi": ("KPIs by month, region, supplier, channel", f"""
 SELECT order_month, region, supplier, channel,
-       MEASURE(net_revenue) AS net_revenue, MEASURE(cogs) AS cogs, MEASURE(cases_sold) AS cases_sold
+       MEASURE(net_revenue) AS net_revenue, MEASURE(net_revenue) - MEASURE(cogs) AS gross_margin, MEASURE(cases_sold) AS cases_sold
 FROM {mv('sales_metrics')}
 GROUP BY ALL"""),
     "otif": ("Fulfillment by month, region, DC", f"""
@@ -75,13 +75,25 @@ def filter_widget(wid, x, field_by_dataset, title, kind="filter-multi-select"):
                                               "frame": {"showTitle": True, "title": title}})
 
 
+def table_column(field, title, order, kind):
+    """A complete table column definition (the table widget rejects columns that only have a name)."""
+    num = kind != "string"
+    return {"fieldName": field, "displayName": field, "title": title, "type": kind, "displayAs": "number" if num else "string",
+            "visible": True, "order": order, "alignContent": "right" if num else "left",
+            **({"numberFormat": "#,##0"} if num else {}),
+            "booleanValues": ["false", "true"], "imageUrlTemplate": "{{ @ }}", "imageTitleTemplate": "{{ @ }}", "imageWidth": "",
+            "imageHeight": "", "linkUrlTemplate": "{{ @ }}", "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+            "linkOpenInNewTab": True, "allowSearch": False, "allowHTML": False, "highlightLinks": False,
+            "useMonospaceFont": False, "preserveWhitespace": False}
+
+
 layout = [
     widget("hdr", 0, 0, 3, 2, text=["## Commercial Overview", "Distribuidora Brasil · certified metric views · BRL"]),
     filter_widget("f_date", 3, {"kpi": "order_month", "otif": "delivery_month", "plan": "month"}, "Month", "filter-date-range-picker"),
     filter_widget("f_region", 4, {"kpi": "region", "otif": "region", "plan": "region", "top_customers": "region"}, "Region"),
     filter_widget("f_supplier", 5, {"kpi": "supplier", "top_customers": "supplier"}, "Supplier"),
     counter("k_rev", 0, "kpi", "SUM(`net_revenue`)", "Net revenue (R$)"),
-    counter("k_gm", 1, "kpi", "(SUM(`net_revenue`) - SUM(`cogs`)) / SUM(`net_revenue`)", "Gross margin %"),
+    counter("k_gm", 1, "kpi", "SUM(`gross_margin`) / SUM(`net_revenue`)", "Gross margin %"),
     counter("k_cases", 2, "kpi", "SUM(`cases_sold`)", "Cases sold"),
     counter("k_otif", 3, "otif", "SUM(`otif_lines`) / SUM(`delivered_lines`)", "OTIF"),
     widget("trend", 0, 4, 4, 5, [q("plan", [("month", "`month`"), ("actual", "SUM(`actual_revenue`)"), ("target", "SUM(`target_revenue`)")])],
@@ -107,9 +119,10 @@ layout = [
                                                    ["customer_name", "channel", "city", "supplier", "net_revenue", "gross_margin", "orders"]],
                                  disaggregated=True)],
            {"version": 1, "widgetType": "table",
-            "encodings": {"columns": [{"fieldName": c, "displayName": t, "title": t} for c, t in
-                                      [("customer_name", "Customer"), ("channel", "Channel"), ("city", "City"), ("supplier", "Supplier"),
-                                       ("net_revenue", "Net revenue"), ("gross_margin", "Gross margin"), ("orders", "Orders")]]},
+            "encodings": {"columns": [table_column(c, t, i, kind) for i, (c, t, kind) in enumerate(
+                [("customer_name", "Customer", "string"), ("channel", "Channel", "string"), ("city", "City", "string"),
+                 ("supplier", "Supplier", "string"), ("net_revenue", "Net revenue", "float"),
+                 ("gross_margin", "Gross margin", "float"), ("orders", "Orders", "integer")])]},
             "frame": {"showTitle": True, "title": "Top customers 2026"}}),
 ]
 
@@ -142,30 +155,14 @@ print(f"✅ Draft (edit):  {w.config.host}/dashboardsv3/{dash_id}")
 print(f"✅ Published:     {w.config.host}/dashboardsv3/{dash_id}/published")
 '''),
 ("md", """
-Open the **draft** link and click a widget. Its dataset in the **Data** tab queries a certified metric view.
-
-**Building by hand instead?** In **Data → Create from SQL**, pick your catalog and schema in the dataset editor, then paste (replace `<you>` with your user name, as in your schema):
-```sql
-SELECT order_month, region, supplier, channel,
-       MEASURE(net_revenue) AS net_revenue, MEASURE(cogs) AS cogs, MEASURE(cases_sold) AS cases_sold
-FROM sales_metrics_<you>
-GROUP BY ALL
-```
-```sql
-SELECT month, region, MEASURE(actual_revenue) AS actual_revenue, MEASURE(target_revenue) AS target_revenue
-FROM plan_vs_actual_metrics_<you>
-GROUP BY ALL
-```
-"""),
-("md", """
 ---
 ## 2. Extend it with Genie Code
-In the draft dashboard, open the **AI assistant** and paste a prompt:
+Open the **draft** link. Every dataset in the *Data* tab queries one of your certified metric views. Then open the **AI assistant** and paste these two prompts, one at a time:
 ```text
-Add a bar chart of gross margin % by supplier from the kpi dataset
-Add a line chart of cases sold by month split by channel
-Add a counter showing net revenue for the Bar & Restaurant channel
-Add a page "Supply chain" with OTIF by distribution center by month from the otif dataset
+Add a bar chart of gross margin % by supplier (SUM(gross_margin) / SUM(net_revenue) from the kpi dataset) and a line chart of cases sold by month, split by channel.
+```
+```text
+Add a page "Supply chain" with OTIF by distribution center by month from the otif dataset (SUM(otif_lines) / SUM(delivered_lines)).
 ```
 """),
 ("md", """

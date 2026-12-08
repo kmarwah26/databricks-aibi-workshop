@@ -46,8 +46,8 @@ def cell(kind, src):
 CONFIG_IMPORT = "import importlib, aibi_config\nimportlib.reload(aibi_config)   # pick up the latest saved settings\nfrom aibi_config import *"
 
 # ---- how content modules (tools/nb/*.py) are combined into the 7 workshop notebooks -------------
-PARTS = [("g01_mv_yaml", 1), ("g02_mv_joins", 2), ("g03_mv_windows", 3), ("g04_mv_compose", 4),
-         ("g05_mv_materialization", 5)]
+PARTS = [("p1_fanout", 1), ("p2_customer_grain", 2), ("p3_time", 3), ("p4_balances", 4), ("p5_reuse", 5),
+         ("p6_performance", 6)]
 LAYOUT = [
     ("01_Setup_and_Agenda", "nb01_setup", []),
     ("02_Metric_Views", "nb02_metric_views", []),
@@ -60,16 +60,21 @@ LAYOUT = [
 GUIDE_LABEL = {**{f"{n:02d}" if n < 8 else "12": f"Deep Dive Part {n}" for _, n in PARTS},
                "08": "04 appendix", "09": "05 appendix", "10": "06 appendix", "11": "07 appendix"}
 DEEP_DIVE_INTRO = """
-# Metric Views — Deep Dive (reference)
-Everything beyond the main session, in one place. Run the config cell first. After that, each **Part** is independent: jump to what you need, or run top to bottom. Parts reuse the metric views built in `02_Metric_Views`.
+# Metric Views: modeling pitfalls (reference)
+`02_Metric_Views` built three views on clean, well-shaped data. Real models hit a handful of traps that return **wrong numbers without any error**. This notebook walks through the six you're most likely to meet, each the same way:
 
-| Part | Topic |
-|---|---|
-| 1 | YAML essentials and the most common YAML mistake |
-| 2 | Joins and grain: the **fan-out** trap, `one_to_many` |
-| 3 | Window measures (MoM, YoY, rolling, YTD) and **semi-additive balances** |
-| 4 | Composability and parameters |
-| 5 | Materialization and performance |
+**the question** a business user asks → **the trap** (with a diagram) → **see it** (the wrong number) → **the fix** (the YAML) → **check it**.
+
+| # | Pitfall | Symptom | Fix |
+|---|---|---|---|
+| 1 | **Fan-out** | Targets thousands of times too big | Join facts at a shared grain in a SQL source |
+| 2 | **Wrong grain for customer questions** | Credit limit counted once per sales line | `source: customers` + `one_to_many` join |
+| 3 | **Time comparisons and filters** | Last year is empty after `WHERE year = 2026` | `window` measures (evaluated before the `WHERE`) |
+| 4 | **Balances summed over time** | Receivables 12× too high for a year | `semiadditive: last` |
+| 5 | **Copy-pasted variants** | Two "net revenue" definitions drift apart | Compose on the certified view; parameters |
+| 6 | **Slow dashboards** | Every click scans millions of rows | Cluster the source, then materialize |
+
+Run the config cell first. Each pitfall is independent and uses the views from `02_Metric_Views`.
 """
 
 
@@ -143,7 +148,7 @@ def build_all():
         else:
             cells = [("md", DEEP_DIVE_INTRO), ("py", CONFIG_IMPORT)]
             for m, n in PARTS:
-                cells += appendix(load(m), f"Part {n} · ")
+                cells += appendix(load(m), f"Pitfall {n} · ")
         write(name, cells)
 
 

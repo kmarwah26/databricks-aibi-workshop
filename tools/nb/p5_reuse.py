@@ -1,19 +1,19 @@
-NAME = "guides/G04_MV_Composability_Parameters_Wildcards"
+NAME = "P5"
 
 CELLS = [
 ("md", r"""
-# G04 · Composability, wildcards and parameters
-* **Compose:** use a certified metric view as the `source` of another and reuse its measures with `MEASURE()`. Nothing is copied.
-* **Wildcards:** import every field and measure of a source metric view with `source.*`.
-* **Parameters:** typed inputs supplied at query time, for what-if scenarios.
+# Variants without copy-paste
+**The question:** *"The AB InBev team wants its own scorecard, and Finance wants a +4% price what-if."*
+
+**The trap:** copying the `sales_metrics` YAML into new views. Each copy re-defines net revenue and margin, and the copies drift apart as soon as one is changed: back to three answers for one KPI.
+
+**The fix:**
+* **Compose:** use the certified metric view as the `source` of a new one and reuse its measures with `MEASURE()`. The definition lives in one place. (`source.*` wildcards import every field and measure at once.)
+* **Parameters:** typed inputs supplied at query time, so one view serves every scenario.
 
 {{img:01_semantic_layer}}
 """),
 ("run", "../00_Config"),
-("md", r"""
-### Reuse a metric view: an AB InBev supplier scorecard
-A metric view can use **another metric view as its source**. Nothing is redefined.
-"""),
 ("py", r'''
 ABINBEV_YAML = f"""
 version: 1.1
@@ -44,10 +44,7 @@ WHERE order_year = 2026
 GROUP BY ALL ORDER BY net_revenue DESC
 """),
 ("md", r"""
-**Wildcards:** `fields: [{expr: source.*}]` and `measures: [{expr: source.*}]` import every field and measure of a source metric view, for example to publish a PepsiCo-only copy of `sales_metrics` with a `filter`.
-
-### Parameters: a price-increase scenario
-Pass values as named arguments, using the metric view like a table function. Metric views with parameters can't be materialized.
+**Parameters:** call the view like a table function with named arguments. Metric views with parameters can't be materialized.
 """),
 ("py", r'''
 SCENARIO_YAML = f"""

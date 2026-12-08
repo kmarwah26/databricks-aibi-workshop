@@ -12,7 +12,7 @@ The *Ontology Builder* topic is **out of scope** because the feature is still in
 | `01_Setup_and_Agenda` | Welcome, one-time setup, dataset |
 | `02_Metric_Views` | Business problems · semantic layer · MEASURE() · three certified views · certification · reconciliation |
 | `02b_Domains_and_Pages` | Personal Discover domains, tagging, draft Pages (multi-user safe) |
-| `03_Metric_Views_Deep_Dive` | Reference: YAML, joins & grain, windows, composability, materialization |
+| `03_Metric_Views_Deep_Dive` | Reference: six modeling pitfalls (fan-out, customer grain, time comparisons, balances, copy-paste variants, performance), each with a diagram, the wrong number and the fix |
 | `04_AIBI_Dashboards` | Foundations · design · interactivity · publishing (+ design guide appendix) |
 | `05_Genie_Self_Service` | One Genie Agent on the three certified metric views · best practices · benchmarks · operations |
 | `06_Databricks_Apps` | Use cases · build/deploy · auth · operations (+ patterns appendix) |

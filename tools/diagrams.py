@@ -929,6 +929,97 @@ def mv_limits():
 D["01_mv_limits"] = mv_limits
 
 
+# =============================================================================
+# 03 - Deep Dive pitfalls
+# =============================================================================
+def _table(x, y, cols, rows, widths, head_fill=SLATE_L, rh=30, hl=None, hl_fill=RED_L, hl_color=RED):
+    """Small table: cols = header labels, rows = list of row tuples; hl = set of (row, col) to highlight."""
+    out, W = [], sum(widths)
+    out.append(rect(x, y, W, rh, head_fill, LGRAY, rx=4))
+    cx = x
+    for c, wdt in zip(cols, widths):
+        out.append(T(cx + 10, y + rh * 0.68, c, 12, "bold", "start", GRAY)); cx += wdt
+    for r, row in enumerate(rows):
+        ry = y + rh * (r + 1)
+        out.append(rect(x, ry, W, rh, WHITE, LGRAY, rx=0, sw=1))
+        cx = x
+        for c, (val, wdt) in enumerate(zip(row, widths)):
+            if hl and (r, c) in hl:
+                out.append(rect(cx + 2, ry + 3, wdt - 4, rh - 6, hl_fill, "none", rx=3))
+                out.append(T(cx + 10, ry + rh * 0.68, val, 12.5, "bold", "start", hl_color))
+            else:
+                out.append(T(cx + 10, ry + rh * 0.68, val, 12.5, "normal", "start", NAVY, italic=(val.startswith("…"))))
+            cx += wdt
+    return "".join(out)
+
+
+def fanout():
+    b = []
+    b.append(T(40, 100, "sales_targets  ·  one row per region × month", 14, "bold", "start", NAVY))
+    b.append(_table(40, 112, ["region", "month", "target"], [("Northeast", "Mar 2026", "R$ 22.4M")], [120, 100, 110]))
+    b.append(T(420, 100, "sales  ·  one row per order line", 14, "bold", "start", NAVY))
+    b.append(_table(420, 112, ["line", "region", "month"], [("1", "Northeast", "Mar 2026"), ("2", "Northeast", "Mar 2026"),
+                                                             ("3", "Northeast", "Mar 2026"), ("… ~11,300 lines", "", "")],
+                    [130, 110, 100]))
+    b.append(arrow(372, 142, 412, 142, GRAY))
+    b.append(T(800, 100, "joined: the target lands on EVERY line", 14, "bold", "start", RED))
+    b.append(_table(800, 112, ["line", "target"], [("1", "R$ 22.4M"), ("2", "R$ 22.4M"), ("3", "R$ 22.4M"), ("… ~11,300 lines", "R$ 22.4M")],
+                    [170, 190], hl={(0, 1), (1, 1), (2, 1), (3, 1)}))
+    b.append(arrow(764, 172, 794, 172, GRAY))
+    b.append(box(800, 280, 360, 56, "SUM(target) ≈ R$ 252,000M", "≈ 11,300× too big, and no error", RED_L, RED, RED, RED, tsize=16, ssize=12.5))
+    b.append(rect(40, 370, 1120, 92, GREEN_L, GREEN, rx=10))
+    b.append(T(64, 400, "The fix: bring both facts to the shared grain first", 16, "bold", "start", GREEN))
+    b.append(T(64, 426, "Sum sales to region × month inside a SQL source, then join the targets: one row per region-month, so SUM(target) = R$ 22.4M.",
+               13.5, "normal", "start", NAVY))
+    b.append(T(64, 448, "That's exactly how plan_vs_actual_metrics is built in 02_Metric_Views.", 13.5, "normal", "start", NAVY))
+    return doc(1200, 490, "".join(b), "Pitfall 1 · Fan-out: joining a coarser fact onto a finer one")
+
+
+def one_to_many():
+    b = []
+    b.append(T(40, 100, "Naive: start from sales, join customers", 15, "bold", "start", RED))
+    b.append(_table(40, 114, ["sales line", "customer", "credit limit"], [("1", "Bar do Silva", "R$ 50k"), ("2", "Bar do Silva", "R$ 50k"),
+                                                                      ("3", "Bar do Silva", "R$ 50k"), ("4", "Bar do Silva", "R$ 50k")],
+                    [120, 170, 140], hl={(0, 2), (1, 2), (2, 2), (3, 2)}))
+    b.append(box(40, 284, 430, 56, "SUM(credit limit) = R$ 200k", "the customer's limit counted once per sales line", RED_L, RED, RED, RED,
+                 tsize=16, ssize=12.5))
+    b.append(T(620, 100, "Right: start from customers, join sales one_to_many", 15, "bold", "start", GREEN))
+    b.append(_table(620, 114, ["customer", "credit limit"], [("Bar do Silva", "R$ 50k")], [220, 140], head_fill=GREEN_L))
+    b.append(T(620, 196, "sales (cardinality: one_to_many)", 13, "bold", "start", GRAY))
+    b.append(_table(620, 206, ["sales line", "net amount"], [("1", "R$ 1.2k"), ("2", "R$ 0.8k"), ("3", "R$ 1.5k"), ("4", "R$ 0.5k")],
+                    [220, 140], head_fill=GREEN_L))
+    b.append(path_arrow("M 990 145 C 1030 145, 1030 240, 990 240", GREEN))
+    b.append(T(1040, 196, "1 customer\n→ many lines", 12.5, "normal", "start", GREEN))
+    b.append(box(620, 370, 540, 56, "credit limit = R$ 50k   ·   net revenue = R$ 4.0k",
+                 "customer measures stay at customer grain; sales measures sum the lines", GREEN_L, GREEN, GREEN, GREEN, tsize=15, ssize=12.5))
+    return doc(1200, 450, "".join(b), "Pitfall 2 · The wrong grain for customer questions")
+
+
+def semiadditive():
+    b = []
+    vals = [v / 207.0 for v in [170.0, 183.6, 197.3, 199.9, 187.6, 174.3, 172.2, 168.9, 172.1, 186.7, 196.4, 207.0]]
+    months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
+    x0, base, scale, bw = 60, 360, 190, 38
+    b.append(T(40, 100, "Month-end open receivables, 2025 (a balance, not a flow)", 15, "bold", "start", NAVY))
+    for i, (v, m) in enumerate(zip(vals, months)):
+        x = x0 + i * (bw + 10); h = v * scale
+        col = GREEN if i == 11 else LGRAY
+        b.append(rect(x, base - h, bw, h, col, "none", rx=3))
+        b.append(T(x + bw / 2, base + 20, m, 12.5, "bold" if i == 11 else "normal", "middle", NAVY))
+    b.append(T(x0 + 11 * (bw + 10) + bw / 2, base - vals[-1] * scale - 10, "R$ 207M", 12.5, "bold", "middle", GREEN))
+    b.append(box(680, 130, 480, 90, "SUM over 2025 = R$ 2,216M  ✗", "adds up 12 snapshots of the same money:\nno customer ever owed that", RED_L, RED, RED, RED,
+                 tsize=16, ssize=13))
+    b.append(box(680, 245, 480, 90, "semiadditive: last = R$ 207M  ✓", "the closing balance: the December (or latest)\nsnapshot of the period", GREEN_L, GREEN, GREEN, GREEN,
+                 tsize=16, ssize=13))
+    b.append(T(680, 372, "Still fine to SUM across customers or regions on the same date.", 13.5, "normal", "start", GRAY))
+    return doc(1200, 410, "".join(b), "Pitfall 4 · Balances can't be added up over time")
+
+
+D["03_fanout"] = fanout
+D["03_one_to_many"] = one_to_many
+D["03_semiadditive"] = semiadditive
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, fn in D.items():

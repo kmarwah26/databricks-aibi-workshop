@@ -36,7 +36,7 @@ w = WorkspaceClient()
 ME = re.sub(r"[^a-z0-9]+", "_", USER.split("@")[0].lower()).strip("_")
 METRIC_VIEWS = ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics",
                 "abinbev_sales_metrics", "customer_metrics", "receivables_metrics",
-                "g01_bad", "g02_fanout_wrong", "g03_time_cookbook", "g04_scenarios"]
+                "g02_fanout_wrong", "g03_time_cookbook", "g04_scenarios"]
 
 
 def mv_name(base):
