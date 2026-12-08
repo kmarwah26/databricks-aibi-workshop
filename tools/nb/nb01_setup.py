@@ -6,8 +6,6 @@ CELLS = [
 From raw tables to **certified metrics**, then **Genie Agents**, **dashboards** and **apps** on top of them.
 
 {{img:00_agenda}}
-
-`03_Metric_Views_Deep_Dive` is reference material for after the session.
 """),
 ("md", """
 ---
@@ -57,7 +55,7 @@ print(f"✅ {CATALOG}.{SCHEMA} · warehouse '{warehouse.name}' · settings saved
 ("md", """
 ---
 ## 2. Build the data
-**Distribuidora Brasil** is a fictional distributor. It sells **AB InBev**, **PepsiCo** and **Mondelez** products to ~5,000 Brazilian retailers from 7 distribution centres. The data covers Jan 2023 – Nov 2026, in BRL. It includes summer and Carnival beer peaks, Easter chocolate, a World Cup spike in 2026, late deliveries that vary by DC, and regions that miss their targets.
+**Distribuidora Brasil** is a fictional distributor. It sells **AB InBev**, **PepsiCo** and **Mondelez** products to ~5,000 Brazilian retailers from 7 distribution centres. The data covers Jan 2023 – Nov 2026, in BRL. It includes summer and Carnival beer peaks, Easter chocolate, a World Cup spike in 2026, late deliveries that vary by distribution center (DC), and regions that miss their targets.
 
 {{img:01_data_model}}
 """),

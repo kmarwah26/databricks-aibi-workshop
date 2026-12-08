@@ -1,4 +1,4 @@
-NAME = "04_Genie_Self_Service"
+NAME = "03_Genie_Self_Service"
 
 CELLS = [
 ("md", """
@@ -91,6 +91,7 @@ AGENT = {
 - Delivery questions (OTIF, on time in full, late deliveries, atraso): use {mv_name('fulfillment_metrics')}, with delivery_month / delivery_year for time.
 - Top / best / most profitable customers: call the top_customers function.
 - Always use MEASURE() on the measures; never re-calculate a KPI from raw columns.
+- Definitions: OTIF = on time in full, the share of delivered lines that arrived by the promised date with every case ordered. AOV = average order value (net revenue / orders). COGS = cost of goods sold. Active customers (positivacao) = customers with at least one order.
 - Regions are exactly 'Southeast', 'South', 'Northeast', 'Central-West', 'North'. Portuguese names map to them: Sudeste = Southeast, Sul = South, Nordeste = Northeast, Centro-Oeste = Central-West, Norte = North.
 - Suppliers are exactly 'AB InBev', 'PepsiCo', 'Mondelez'. Filter with =, never LIKE.
 - "This year" = 2026 and "last year" = 2025. 2026 data ends in November, so compare it with Jan-Nov of 2025.
@@ -224,6 +225,6 @@ print(f"Accuracy: {sum(r[1] == '✅' for r in results)}/{len(results)}")
 
 📚 [Genie Agents](https://docs.databricks.com/aws/en/genie-agents/concepts) · [Benchmarks](https://docs.databricks.com/aws/en/genie-agents/monitor) · [Genie API](https://docs.databricks.com/aws/en/genie/conversation-api)
 
-➡️ Next: **`05_AIBI_Dashboards`**
+➡️ Next: **`04_AIBI_Dashboards`**
 """),
 ]

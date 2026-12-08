@@ -45,36 +45,42 @@ def cell(kind, src):
 
 CONFIG_IMPORT = "import importlib, aibi_config\nimportlib.reload(aibi_config)   # pick up the latest saved settings\nfrom aibi_config import *"
 
-# ---- how content modules (tools/nb/*.py) are combined into the 7 workshop notebooks -------------
-PARTS = [("p1_fanout", 1), ("p2_customer_grain", 2), ("p3_time", 3), ("p4_balances", 4), ("p5_reuse", 5),
-         ("p6_performance", 6)]
+# ---- how content modules (tools/nb/*.py) are combined into the 6 workshop notebooks -------------
+PARTS = [("p2_customer_grain", 1), ("p3_time", 2), ("p4_balances", 3), ("p6_performance", 4)]
 LAYOUT = [
     ("01_Setup_and_Agenda", "nb01_setup", []),
     ("02_Metric_Views", "nb02_metric_views", []),
-    ("02b_Domains_and_Pages", "nb02b_domains_pages", []),
-    ("03_Metric_Views_Deep_Dive", None, [m for m, _ in PARTS]),
-    ("04_Genie_Self_Service", "nb04_genie", []),
-    ("05_AIBI_Dashboards", "nb03_dashboards", []),
-    ("06_Databricks_Apps", "nb05_apps", []),
+    ("02b_Metric_Views_Best_Practices", None, [m for m, _ in PARTS]),
+    ("03_Genie_Self_Service", "nb04_genie", []),
+    ("04_AIBI_Dashboards", "nb03_dashboards", []),
+    ("05_Databricks_Apps", "nb05_apps", []),
 ]
-GUIDE_LABEL = {**{f"{n:02d}" if n < 8 else "12": f"Deep Dive Part {n}" for _, n in PARTS},
+GUIDE_LABEL = {**{f"{n:02d}" if n < 8 else "12": f"Best practice {n}" for _, n in PARTS},
                "08": "04 appendix", "09": "05 appendix", "10": "06 appendix", "11": "07 appendix"}
 DEEP_DIVE_INTRO = """
-# Metric Views: modeling pitfalls (reference)
-`02_Metric_Views` built three views on clean, well-shaped data. Real models hit a handful of traps that return **wrong numbers without any error**. This notebook walks through the six you're most likely to meet, each the same way:
+# Module 1b · Metric Views best practices
+`02_Metric_Views` built three views on clean, well-shaped data. Real models need a few more patterns. These are the four that come up most often, each with the YAML to copy.
 
-**the question** a business user asks → **the trap** (with a diagram) → **see it** (the wrong number) → **the fix** (the YAML) → **check it**.
-
-| # | Pitfall | Symptom | Fix |
+| # | Best practice | Use it for | How |
 |---|---|---|---|
-| 1 | **Fan-out** | Targets thousands of times too big | Join facts at a shared grain in a SQL source |
-| 2 | **Wrong grain for customer questions** | Credit limit counted once per sales line | `source: customers` + `one_to_many` join |
-| 3 | **Time comparisons and filters** | Last year is empty after `WHERE year = 2026` | `window` measures (evaluated before the `WHERE`) |
-| 4 | **Balances summed over time** | Receivables 12× too high for a year | `semiadditive: last` |
-| 5 | **Copy-pasted variants** | Two "net revenue" definitions drift apart | Compose on the certified view; parameters |
-| 6 | **Slow dashboards** | Every click scans millions of rows | Cluster the source, then materialize |
+| 1 | **Customer questions: start from the customer** | Credit limits, customer counts, revenue per customer | `source: customers` + `one_to_many` join to sales |
+| 2 | **Time comparisons: use window measures** | Last year, last month, rolling periods, year to date | `window` measures (evaluated before the `WHERE`) |
+| 3 | **Balances: take the last value, not the sum** | Receivables, stock, headcount, open orders | `semiadditive: last` |
+| 4 | **Performance: cluster the source table first** | Slow dashboards on large tables | `CLUSTER BY`, then materialize if needed |
 
-Run the config cell first. Each pitfall is independent and uses the views from `02_Metric_Views`.
+Run the config cell first. Each section is independent and uses the data from `01_Setup_and_Agenda`.
+"""
+
+
+CLOSING = """
+---
+## Also worth knowing
+Two more topics, not covered hands-on here:
+
+* **Fan-out.** Joining a coarser table (monthly targets) onto a finer one (order lines) repeats each target on every line, as you saw in Problem 2 of `02_Metric_Views`. Bring both facts to the same grain in a SQL `source` first, as `plan_vs_actual_metrics` does.
+* **Variants without copy-paste.** When a team wants its own version of a view (an AB InBev scorecard, a +4% price what-if), don't copy the YAML: the copies drift apart and you're back to several answers for one KPI. Use the certified view as the `source` of the new one and reuse its measures with `MEASURE(net_revenue)`, or add **parameters** that users set at query time. [Composability](https://docs.databricks.com/aws/en/uc-semantics/metric-views/advanced-techniques#composability)
+
+✅ Next: **`03_Genie_Self_Service`**
 """
 
 
@@ -86,11 +92,11 @@ def load(name):
 
 
 def retext(src):
-    """Rename notebooks/guides to the consolidated 7-notebook layout."""
+    """Rename notebooks/guides to the consolidated 6-notebook layout."""
     for old, new in [("`00_Config`", "`aibi_config`"),
                      ("00_Config", "aibi_config")]:
         src = src.replace(old, new)
-    src = src.replace("guides/ (G01–G07)", "`03_Metric_Views_Deep_Dive`").replace("G01–G07", "Deep Dive Parts 1–8")
+    src = src.replace("guides/ (G01–G07)", "`02b_Metric_Views_Best_Practices`").replace("G01–G07", "Best practices 1–4")
     src = re.sub(r"`?guides/G(\d\d)_[A-Za-z0-9_]+`?", lambda m: GUIDE_LABEL[m.group(1)], src)
     src = re.sub(r"\bG(0[1-9]|1[0-2])\b", lambda m: GUIDE_LABEL[m.group(1)], src)
     return src
@@ -146,7 +152,8 @@ def build_all():
         else:
             cells = [("md", DEEP_DIVE_INTRO), ("py", CONFIG_IMPORT)]
             for m, n in PARTS:
-                cells += appendix(load(m), f"Pitfall {n} · ")
+                cells += appendix(load(m), f"{n} · ")
+            cells.append(("md", CLOSING))
         write(name, cells)
 
 

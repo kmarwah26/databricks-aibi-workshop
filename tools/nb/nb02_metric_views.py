@@ -10,6 +10,21 @@ Define the business metrics of *Distribuidora Brasil* once, in Unity Catalog, an
 | `sales_metrics` | `sales` + `customers` + `products` | Net revenue, gross margin, cases, active customers, AOV, discount |
 | `plan_vs_actual_metrics` | `sales` + `sales_targets` | Actual, target and attainment by region and month |
 | `fulfillment_metrics` | `sales` (delivered lines) | OTIF, late deliveries |
+
+### The KPIs, defined
+| KPI | Definition | Calculation |
+|---|---|---|
+| **Net revenue** | Sales value after discounts, cancelled orders excluded | `SUM(net_amount)` |
+| **COGS** (cost of goods sold) | What the products cost us | `SUM(cost_amount)` |
+| **Gross margin %** | Share of net revenue left after product cost | `(net revenue − COGS) / net revenue` |
+| **Discount rate** | Share of the list value given away as discounts | `1 − net revenue / gross sales` |
+| **AOV** (average order value) | Average net revenue per order | `net revenue / orders` |
+| **Active customers** (*positivação*) | Customers who bought at least once in the period | `COUNT(DISTINCT customer)` |
+| **Target attainment** | Actual net revenue against the FP&A (Financial Planning & Analysis) target | `actual / target` |
+| **OTIF** (on time in full) | Share of delivered order lines that arrived **by the promised date** and **with every case ordered** | `on-time and complete lines / delivered lines` |
+| **Late delivery rate** | Share of delivered lines that arrived after the promised date | `late lines / delivered lines` |
+
+*Also used:* **BRL** = Brazilian real (R$), **DC** = distribution center (*CD*, centro de distribuição), **SKU** = stock keeping unit (one product).
 """),
 ("run", "./00_Config"),
 ("md", """
@@ -161,6 +176,7 @@ measures:
   - name: cogs
     expr: SUM(source.cost_amount)
     display_name: Cost of Goods Sold
+    synonyms: ['COGS', 'custo']
   - name: cases_sold
     expr: SUM(source.quantity_cases)
     display_name: Cases Sold
@@ -171,23 +187,27 @@ measures:
   - name: active_customers
     expr: COUNT(DISTINCT source.customer_key)
     display_name: Active Customers
+    comment: "Distinct customers with at least one order in the period."
     synonyms: ['positivacao', 'buying customers']
 
   # composed measures reuse other measures with MEASURE()
   - name: gross_margin_pct
     expr: (MEASURE(net_revenue) - MEASURE(cogs)) / MEASURE(net_revenue)
     display_name: Gross Margin %
+    comment: "(Net revenue - COGS) / net revenue."
     synonyms: ['margin', 'margem']
     format:
       type: percentage
   - name: discount_rate
     expr: 1 - MEASURE(net_revenue) / MEASURE(gross_sales)
     display_name: Discount Rate
+    comment: "1 - net revenue / gross sales."
     format:
       type: percentage
   - name: avg_order_value
     expr: MEASURE(net_revenue) / MEASURE(order_count)
     display_name: Average Order Value
+    comment: "AOV: net revenue / number of orders."
     synonyms: ['AOV', 'ticket medio']
     format:
       type: currency
@@ -276,6 +296,7 @@ measures:
   - name: attainment
     expr: MEASURE(actual_revenue) / MEASURE(target_revenue)
     display_name: Target Attainment
+    comment: "Actual net revenue / FP&A target."
     format:
       type: percentage
 """
@@ -328,13 +349,14 @@ measures:
   - name: otif_rate
     expr: COUNT_IF(source.delivery_date <= source.promised_date AND source.delivered_cases = source.quantity_cases) / COUNT(1)
     display_name: OTIF
-    comment: "Share of lines delivered on time AND in full."
+    comment: "OTIF (on time in full): share of delivered lines that arrived by the promised date with every case ordered."
     synonyms: ['on time in full']
     format:
       type: percentage
   - name: late_rate
     expr: COUNT_IF(source.delivery_date > source.promised_date) / COUNT(1)
     display_name: Late Delivery Rate
+    comment: "Share of delivered lines that arrived after the promised date."
     synonyms: ['atraso']
     format:
       type: percentage
@@ -362,26 +384,7 @@ GROUP BY ALL ORDER BY otif_pct
 """),
 ("md", """
 ---
-## 5. Certify
-Mark trusted views as **certified**. Consumers then only need `SELECT` on the metric view, not on the raw tables.
-"""),
-("py", r'''
-for v in ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics"]:
-    spark.sql(f"ALTER VIEW {mvq(v)} SET TAGS ('system.certification_status' = 'certified')")
-    print(f"✅ certified {mv_name(v)}")
-'''),
-("md", """
----
-## 6. Before you publish: check the numbers
-Reconcile the metric view against a plain query on the source table. Run this as a test whenever the YAML changes.
-"""),
-("sql", """
-SELECT (SELECT MEASURE(net_revenue) FROM IDENTIFIER(sales_mv))                          AS metric_view,
-       (SELECT SUM(net_amount) FROM sales WHERE status <> 'Cancelled')            AS source_table,
-       metric_view = source_table                                                  AS reconciles
-"""),
-("md", """
-### Back to the business problems
+## 5. Back to the business problems
 **Problem 1:** there is now exactly one 2025 net revenue, and it matches Finance's number from §1.
 """),
 ("sql", """
@@ -401,21 +404,105 @@ SELECT 'Q1 2026 OTIF, all regions', ROUND(MEASURE(otif_rate) * 100, 1)
 FROM IDENTIFIER(fulfillment_mv) WHERE delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 """),
 ("md", """
-The Northeast reached about **97%** of its Q1 target, but its OTIF was about **67%**, against **84%** for the company. So the miss isn't only commercial: in February **CD Recife** lost its main carrier and its late deliveries tripled. Two certified views answered it in seconds, with no spreadsheet reconciliation.
+The Northeast reached about **97%** of its Q1 target, but its OTIF was about **67%**, against **84%** for the company. So the miss isn't only commercial: in February **CD Recife** lost its main carrier and its late deliveries tripled. Two metric views answered it in seconds, with no spreadsheet reconciliation.
 """),
 ("md", """
 ---
-## 7. Limits to design around
-Metric views are powerful, but a few rules shape how you model them. Each card shows the limit and the usual way around it.
+## 6. Make it fast: materialize `sales_metrics`
+**Why.** A metric view stores no data. Every dashboard tile, Genie answer and app request is turned into a query on the `sales` table and recomputed from millions of order lines, even when the same question was asked a minute ago. The *Commercial Overview* dashboard you build in `04_AIBI_Dashboards` asks the same thing over and over: net revenue, COGS and cases **by month, region, supplier and channel**.
 
-{{img:01_mv_limits}}
+**Materialization** tells Databricks to pre-compute those groupings and keep them fresh. When a query only needs what's in the pre-computed copy, Databricks **rewrites it to read the copy** instead of the raw lines. Nothing changes for the people asking: they still query `sales_metrics`, and the definitions stay in one place.
+
+{{img:01_materialization}}
+
+| Use it when | Skip it when |
+|---|---|
+| The source is large and the same groupings are asked again and again (dashboards, Genie) | The source is small, or queries are already fast |
+| Users are fine with numbers a few hours old (the copy refreshes on a schedule) | Users need up-to-the-minute numbers |
+| | The view uses row filters, column masks, `current_user()` or parameters (not supported) |
+
+Try clustering the source table first (`02b_Metric_Views_Best_Practices`, best practice 4): it's free and helps every query. Materialization runs a managed pipeline, so it has a compute cost.
 """),
+("md", """
+### Add the materialization block
+The same `sales_metrics` YAML as in §3, plus one block at the end:
+
+| YAML | Meaning |
+|---|---|
+| `schedule: every 6 hours` | How often Databricks refreshes the pre-computed copy |
+| `mode: relaxed` | Queries read the copy as of its last refresh, without checking for newer data |
+| `type: aggregated` | Store pre-aggregated totals, not a copy of every row |
+| `dimensions` | The groupings to pre-compute: the ones the dashboard uses. Queries grouped by **fewer** of them (for example, by month only) are served too |
+| `measures` | Store **simple** measures (sums, counts). Ratios such as `gross_margin_pct` are worked out from them at query time |
+"""),
+("py", r'''
+MATERIALIZATION_YAML = """
+materialization:
+  schedule: every 6 hours
+  mode: relaxed
+  materialized_views:
+    - name: monthly_region_supplier_channel
+      type: aggregated
+      dimensions: [order_month, region, supplier, channel]
+      measures: [net_revenue, cogs, cases_sold]
+"""
+create_metric_view("sales_metrics", SALES_METRICS_YAML + MATERIALIZATION_YAML)
+
+# Creating the view starts the first refresh automatically (a serverless pipeline).
+# Queries only use the copy once that refresh has finished, so wait for it here.
+import time
+for _ in range(90):
+    info = {r[0]: r[1] for r in spark.sql(f"DESCRIBE EXTENDED {mvq('sales_metrics')}").collect()}
+    status = info.get("Latest Refresh Status") or "Starting"
+    if status.lower() in ("succeeded", "failed", "canceled", "cancelled"):
+        break
+    print(f"⏳ {status}…")
+    time.sleep(20)
+print(f"{'✅' if status.lower() == 'succeeded' else '⚠️'} first refresh: {status}  ·  pipeline: {info.get('Latest Refresh', '')}")
+'''),
+("md", """
+**Check it's used.** `EXPLAIN EXTENDED` shows how Databricks will run a query. If it was rewritten to use the pre-computed copy, the plan mentions `__materialization`. The second query asks for a field that isn't in the copy (`brand`), so it falls back to the raw `sales` lines, and still returns the right answer.
+"""),
+("py", r'''
+def uses_materialization(sql):
+    plan = spark.sql("EXPLAIN EXTENDED " + sql).first()[0]
+    return "__materialization" in plan
+
+checks = {
+    "net revenue by month and region (in the copy)":
+        f"SELECT order_month, region, MEASURE(net_revenue) FROM {mv('sales_metrics')} GROUP BY ALL",
+    "net revenue by brand (brand isn't in the copy)":
+        f"SELECT brand, MEASURE(net_revenue) FROM {mv('sales_metrics')} GROUP BY ALL",
+}
+for label, sql in checks.items():
+    print(("⚡ served from the materialization  " if uses_materialization(sql) else "🐢 computed from the sales table   ") + label)
+'''),
+("md", """
+To see the refresh schedule, the last refresh and a link to the pipeline, run `DESCRIBE EXTENDED` on the view, or open it in Catalog Explorer (*Overview → Refresh Schedule*). To refresh outside the schedule, run `REFRESH MATERIALIZED VIEW <metric view>` (it fails if a refresh is already running).
+"""),
+("md", """
+---
+## 7. Certify
+Once the numbers are right, mark the views as **certified**. Catalog Explorer, dashboards and Genie show the badge, and consumers only need `SELECT` on the metric view, not on the raw tables.
+"""),
+("py", r'''
+for v in ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics"]:
+    spark.sql(f"ALTER VIEW {mvq(v)} SET TAGS ('system.certification_status' = 'certified')")
+    print(f"✅ certified {mv_name(v)}")
+'''),
 ("md", """
 {{img:01_mv_lifecycle}}
 
-**Versioning:** keep one YAML file per metric view in Git; CI runs `CREATE OR REPLACE` plus the reconciliation test above. An additive change (new measure) is just a redeploy. A breaking change (rename, new grain) ships as `…_v2`: mark the old view `deprecated` with the `system.certification_status` tag and use lineage to move its consumers.
+**Versioning:** keep one YAML file per metric view in Git; CI runs `CREATE OR REPLACE` plus a check that the view's totals match the source table. An additive change (new measure) is just a redeploy. A breaking change (rename, new grain) ships as `…_v2`: mark the old view `deprecated` with the `system.certification_status` tag and use lineage to move its consumers.
+"""),
+("md", """
+---
+## 8. Limits to design around
+Metric views are powerful, but a few rules shape how you model them. Each card shows the limit and the usual way around it.
 
-Joins and grain, window measures, composability and materialization are covered in `03_Metric_Views_Deep_Dive`.
+{{img:01_mv_limits}}
+
+Customer grain, time comparisons, balances and clustering for speed are covered in `02b_Metric_Views_Best_Practices`.
 
 ## ✅ Check your understanding
 1. What does `MEASURE()` do, and why can't you `SELECT *` from a metric view?
@@ -424,6 +511,6 @@ Joins and grain, window measures, composability and materialization are covered 
 
 📚 [Metric views](https://docs.databricks.com/aws/en/metric-views/) · [YAML reference](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference)
 
-➡️ Next: **`02b_Domains_and_Pages`**, then **`04_Genie_Self_Service`**
+➡️ Next: **`02b_Metric_Views_Best_Practices`**
 """),
 ]

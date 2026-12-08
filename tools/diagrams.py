@@ -118,8 +118,8 @@ D = {}
 def agenda():
     rows = [
         ("Welcome & objectives", 5, SLATE_L, NAVY, "Setup once - the settings carry through every notebook"),
-        ("1 · Metric Views", 40, BLUE_L, BLUE, "Business problems · semantic layer · MEASURE() · certified views"),
-        ("1b · Domains & Pages", 10, BLUE_L, BLUE, "Your own Discover domains, tagged views and draft Pages"),
+        ("1 · Metric Views", 40, BLUE_L, BLUE, "Business problems · MEASURE() · materialization · certified views"),
+        ("1b · Metric Views best practices", 20, BLUE_L, BLUE, "Customer grain · time comparisons · balances · performance"),
         ("2 · Genie self-service", 35, PURPLE_L, PURPLE, "One Genie Agent on the metric views · best practices · benchmarks"),
         ("3 · AI/BI Dashboards", 25, GREEN_L, GREEN, "Design · interactivity · publishing"),
         ("4 · Databricks Apps", 25, AMBER_L, AMBER, "Use cases · build/deploy · auth · operations"),
@@ -282,44 +282,6 @@ def data_model():
     return doc(1200, 520, "".join(b), "Workshop data: 5 tables")
 
 
-def domains_pages():
-    b = []
-    b.append(rect(40, 80, 1120, 44, NAVY, NAVY, rx=10))
-    b.append(T(60, 108, "Discover  ›  Browse by domain  ›  AIBI Workshop", 15, "bold", "start", WHITE))
-    b.append(T(1140, 108, "domain = governed tag", 12.5, "normal", "end", "#CFE0E5"))
-    cols = [("Sales", "AIBI Workshop/Sales", BLUE, BLUE_L,
-             ["sales_metrics  ✔ certified"],
-             ["Net Revenue"], ["Genie: Distribuidora Brasil Analyst", "Dashboard: Commercial Overview"]),
-            ("Finance", "AIBI Workshop/Finance", PURPLE, PURPLE_L,
-             ["plan_vs_actual_metrics  ✔ certified"],
-             ["Target Attainment"], ["Genie: Distribuidora Brasil Analyst"]),
-            ("Supply Chain", "AIBI Workshop/Supply Chain", AMBER, AMBER_L,
-             ["fulfillment_metrics  ✔ certified"],
-             ["OTIF"], ["Genie: Distribuidora Brasil Analyst"])]
-    for i, (t, tag, c, f, mvs, pages, cons) in enumerate(cols):
-        x = 40 + i * 380
-        b.append(rect(x, 140, 360, 380, f, c, rx=12, sw=2))
-        b.append(T(x + 18, 170, t + "  (subdomain)", 17, "bold", "start", c))
-        b.append(T(x + 18, 190, f"tag: '{tag}'", 11.5, "normal", "start", GRAY, mono=True))
-        y = 212
-        for head, items, fill in (("METRIC VIEWS — how it's calculated", mvs, WHITE),
-                                  ("PAGES — what it means", pages, WHITE),
-                                  ("CONSUMERS", cons, WHITE)):
-            b.append(T(x + 18, y, head, 11.5, "bold", "start", NAVY))
-            y += 8
-            for it in items:
-                b.append(rect(x + 18, y, 324, 26, fill, LGRAY, rx=6))
-                b.append(T(x + 30, y + 18, it, 12.5, "normal", "start", NAVY, mono=(head.startswith("METRIC"))))
-                y += 31
-            y += 14
-    b.append(T(40, 552, "Page = governed business definition (description, synonyms, owner, related assets).  "
-                        "Metric view = executable logic.  Link them both ways.", 13, "bold", "start", NAVY))
-    b.append(T(40, 574, "Membership is driven by tags:  ALTER VIEW sales_metrics SET TAGS ('AIBI Workshop/Sales')   "
-                        "→ the view appears on the Sales domain page.", 12.5, "normal", "start", GRAY, mono=False))
-    return doc(1200, 600, "".join(b), "Domains & Pages: organise metrics the way the business thinks")
-
-
-D["01_domains_pages"] = domains_pages
 
 
 D["01_data_model"] = data_model
@@ -768,7 +730,7 @@ D["01_mv_limits"] = mv_limits
 
 
 # =============================================================================
-# 03 - Deep Dive pitfalls
+# 02b - best practices
 # =============================================================================
 def _table(x, y, cols, rows, widths, head_fill=SLATE_L, rh=30, hl=None, hl_fill=RED_L, hl_color=RED):
     """Small table: cols = header labels, rows = list of row tuples; hl = set of (row, col) to highlight."""
@@ -791,28 +753,6 @@ def _table(x, y, cols, rows, widths, head_fill=SLATE_L, rh=30, hl=None, hl_fill=
     return "".join(out)
 
 
-def fanout():
-    b = []
-    b.append(T(40, 100, "sales_targets  ·  one row per region × month", 14, "bold", "start", NAVY))
-    b.append(_table(40, 112, ["region", "month", "target"], [("Northeast", "Mar 2026", "R$ 22.4M")], [120, 100, 110]))
-    b.append(T(420, 100, "sales  ·  one row per order line", 14, "bold", "start", NAVY))
-    b.append(_table(420, 112, ["line", "region", "month"], [("1", "Northeast", "Mar 2026"), ("2", "Northeast", "Mar 2026"),
-                                                             ("3", "Northeast", "Mar 2026"), ("… ~11,300 lines", "", "")],
-                    [130, 110, 100]))
-    b.append(arrow(372, 142, 412, 142, GRAY))
-    b.append(T(800, 100, "joined: the target lands on EVERY line", 14, "bold", "start", RED))
-    b.append(_table(800, 112, ["line", "target"], [("1", "R$ 22.4M"), ("2", "R$ 22.4M"), ("3", "R$ 22.4M"), ("… ~11,300 lines", "R$ 22.4M")],
-                    [170, 190], hl={(0, 1), (1, 1), (2, 1), (3, 1)}))
-    b.append(arrow(764, 172, 794, 172, GRAY))
-    b.append(box(800, 280, 360, 56, "SUM(target) ≈ R$ 252,000M", "≈ 11,300× too big, and no error", RED_L, RED, RED, RED, tsize=16, ssize=12.5))
-    b.append(rect(40, 370, 1120, 92, GREEN_L, GREEN, rx=10))
-    b.append(T(64, 400, "The fix: bring both facts to the shared grain first", 16, "bold", "start", GREEN))
-    b.append(T(64, 426, "Sum sales to region × month inside a SQL source, then join the targets: one row per region-month, so SUM(target) = R$ 22.4M.",
-               13.5, "normal", "start", NAVY))
-    b.append(T(64, 448, "That's exactly how plan_vs_actual_metrics is built in 02_Metric_Views.", 13.5, "normal", "start", NAVY))
-    return doc(1200, 490, "".join(b), "Pitfall 1 · Fan-out: joining a coarser fact onto a finer one")
-
-
 def one_to_many():
     b = []
     b.append(T(40, 100, "Naive: start from sales, join customers", 15, "bold", "start", RED))
@@ -830,7 +770,7 @@ def one_to_many():
     b.append(T(1040, 196, "1 customer\n→ many lines", 12.5, "normal", "start", GREEN))
     b.append(box(620, 370, 540, 56, "credit limit = R$ 50k   ·   net revenue = R$ 4.0k",
                  "customer measures stay at customer grain; sales measures sum the lines", GREEN_L, GREEN, GREEN, GREEN, tsize=15, ssize=12.5))
-    return doc(1200, 450, "".join(b), "Pitfall 2 · The wrong grain for customer questions")
+    return doc(1200, 450, "".join(b), "The wrong grain for customer questions")
 
 
 def semiadditive():
@@ -850,10 +790,36 @@ def semiadditive():
     b.append(box(680, 245, 480, 90, "semiadditive: last = R$ 207M  ✓", "the closing balance: the December (or latest)\nsnapshot of the period", GREEN_L, GREEN, GREEN, GREEN,
                  tsize=16, ssize=13))
     b.append(T(680, 372, "Still fine to SUM across customers or regions on the same date.", 13.5, "normal", "start", GRAY))
-    return doc(1200, 410, "".join(b), "Pitfall 4 · Balances can't be added up over time")
+    return doc(1200, 410, "".join(b), "Balances can't be added up over time")
 
 
-D["03_fanout"] = fanout
+def materialization():
+    b = []
+    # consumers
+    for i, (t, sub) in enumerate([("Dashboard", "Commercial Overview"), ("Genie", "Analyst agent"), ("App", "Sales Pulse")]):
+        b.append(box(40, 100 + i * 92, 190, 72, t, sub, WHITE, LGRAY, tsize=15, ssize=12))
+        b.append(arrow(232, 136 + i * 92, 316, 200 + i * 28, GRAY))
+    # metric view
+    b.append(box(320, 178, 230, 100, "sales_metrics", "metric view\n(the definitions)", BLUE_L, BLUE, BLUE, NAVY, tsize=16, ssize=12.5))
+    # materialized copy
+    b.append(box(700, 96, 330, 112, "Pre-computed copy  ⚡", "month × region × supplier × channel\nnet revenue · COGS · cases\n(a few thousand rows)",
+                 GREEN_L, GREEN, GREEN, NAVY, tsize=16, ssize=12.5))
+    # raw table
+    b.append(box(700, 268, 330, 100, "sales table", "~2 million order lines,\nscanned on every query", SLATE_L, GRAY, NAVY, GRAY, tsize=16, ssize=12.5))
+    b.append(arrow(552, 210, 696, 152, GREEN, "query fits the copy", lsize=12.5, loff=(-6, -12)))
+    b.append(arrow(552, 250, 696, 318, GRAY, "needs other fields", lsize=12.5, loff=(-6, 20), dash=True))
+    # refresh pipeline
+    b.append(path_arrow("M 1032 318 C 1110 300, 1110 170, 1034 152", AMBER))
+    b.append(T(1086, 232, "refresh", 12.5, "bold", "middle", AMBER, halo=True))
+    b.append(T(1086, 248, "every 6 h", 12, "normal", "middle", AMBER, halo=True))
+    b.append(T(40, 410, "Users always query sales_metrics. Databricks picks what to read: the copy is faster, and as fresh as its last refresh.",
+               13.5, "normal", "start", GRAY))
+    return doc(1200, 440, "".join(b), "Materialization: answer repeated questions from a pre-computed copy")
+
+
+D["01_materialization"] = materialization
+
+
 D["03_one_to_many"] = one_to_many
 D["03_semiadditive"] = semiadditive
 

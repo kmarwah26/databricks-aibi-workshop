@@ -1,4 +1,4 @@
-NAME = "05_AIBI_Dashboards"
+NAME = "04_AIBI_Dashboards"
 
 CELLS = [
 ("md", """
@@ -12,7 +12,7 @@ Build the **Commercial Overview** dashboard for regional sales and category mana
 ---
 ## 1. Build the dashboard
 * Run the cell. It creates (or updates) the dashboard in your home folder, publishes it and prints the link.
-* Each dataset queries a **metric view** with `MEASURE()` and returns additive parts (net revenue, COGS, OTIF lines), so ratios like gross margin % stay correct for any filter.
+* Each dataset queries a **metric view** with `MEASURE()` and returns additive parts (net revenue, COGS = cost of goods sold, OTIF lines), so ratios like gross margin % stay correct for any filter.
 """),
 ("py", r'''
 import json
@@ -197,6 +197,6 @@ Try it on the published link: *"What happened to OTIF in the Northeast in 2026?"
 * **Embedded credentials** (used above) show data through your access. **Individual credentials** apply each viewer's row-level security.
 * Add a **schedule** and **subscriptions** so the right people get the numbers without opening the dashboard.
 
-➡️ Next: **`06_Databricks_Apps`**
+➡️ Next: **`05_Databricks_Apps`**
 """),
 ]

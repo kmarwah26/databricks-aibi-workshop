@@ -2,14 +2,20 @@ NAME = "P4"
 
 CELLS = [
 ("md", r"""
-# Balances can't be added up over time
-**The question:** *"How much did customers owe us at the end of 2025?"*
+# Balances: take the last value, not the sum
+**When:** anything measured "as of a date", such as *"How much did customers owe us at the end of 2025?"* Also stock on hand, open orders, headcount and account balances.
 
-**The trap:** `receivables_snapshots` holds the **open balance at each month-end**. A balance is a stock, not a flow: you can add it across customers, but adding it across months counts the same money twelve times.
+**Why:** `receivables_snapshots` is a photo of what each customer owes at every month-end. The same unpaid invoice appears in every photo until it's paid. You can add photos **across customers**, but adding them **across months** counts the same money again and again. A measure like this is **semi-additive**.
 
 {{img:03_semiadditive}}
 
-**The fix:** `semiadditive: last` on the window: grouped by year (or quarter), the measure returns the **last** snapshot instead of the sum.
+**How:** three lines on the measure tell the metric view it's a balance:
+
+| YAML | Meaning |
+|---|---|
+| `order: snapshot_date` | This is the column that represents time |
+| `range: current` | Each date's value is just that date's photo |
+| `semiadditive: last` | When a group covers several dates (a quarter, a year), return the **last** date's value |
 """),
 ("run", "../00_Config"),
 ("py", r'''
@@ -37,19 +43,18 @@ measures:
         semiadditive: last
   - name: overdue_share
     expr: MEASURE(closing_overdue) / MEASURE(closing_receivables)
-  - name: naive_sum_wrong
-    expr: SUM(open_receivables)
 """
 create_metric_view("receivables_metrics", RECEIVABLES_YAML)
 '''),
 ("sql", r"""
--- Grouped by year: closing = the December (or last) snapshot; the naive sum adds up 12 balances
-SELECT snapshot_year, MEASURE(closing_receivables) AS closing_receivables,
-       ROUND(MEASURE(overdue_share) * 100, 1) AS overdue_pct, MEASURE(naive_sum_wrong) AS naive_sum_wrong
+-- Closing balance per year: the 31 Dec photo (30 Nov for 2026, the last month in the data)
+SELECT snapshot_year,
+       format_number(MEASURE(closing_receivables), 0) AS closing_receivables_brl,
+       ROUND(MEASURE(overdue_share) * 100, 1)         AS overdue_pct
 FROM IDENTIFIER(receivables_mv)
 GROUP BY ALL ORDER BY snapshot_year
 """),
 ("md", r"""
-`naive_sum_wrong` is the trap; `closing_receivables` is the answer Finance expects. Use `semiadditive: last` for anything measured as "as of a date": stock on hand, open orders, headcount, account balances.
+**Remember:** dashboards and Genie now get the closing balance for any period without knowing the rule. It still adds up normally across customers, regions and channels.
 """),
 ]

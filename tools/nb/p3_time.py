@@ -2,20 +2,28 @@ NAME = "P3"
 
 CELLS = [
 ("md", r"""
-# Time comparisons that survive a filter
-**The question:** *"For each month of 2026: revenue, the same month last year, and year-to-date."*
+# Time comparisons: use window measures
+**When:** questions like *"How is 2026 going, month by month, compared with last year? And where are we year to date?"*
 
-**The trap:** in plain SQL you'd filter to 2026 and then use `LAG()` or a self-join for last year. But the `WHERE` has already removed 2025, so there is nothing to compare with, and YTD needs a reset every January.
-
-**The fix:** a `window` block on the measure. Windows are evaluated **before** the `WHERE`, so the comparison period is always available, whatever the user filters.
+**Why:** when a user filters to 2026, a comparison written in plain SQL (`LAG()`, a self-join) has nothing to look back at: the filter has already removed 2025. A **`window`** on the measure is evaluated **before** the filter, so last year, last month and year to date are always available.
 
 {{img:01_window_ranges}}
+
+**How:** one view with every comparison you'll need:
+
+| Measure | `window` | Gives |
+|---|---|---|
+| `rev` | `range: current` | This month |
+| `rev_prev_month` | `range: trailing 1 month` | Last month |
+| `rev_last_year` | `range: current` + `offset: -12 month` | Same month last year |
+| `rev_rolling_3m` | `range: trailing 3 month inclusive` | Last 3 months, including this one |
+| `rev_ytd` | `cumulative` by month, `current` by year | Year to date, reset every January |
 """),
 ("run", "../00_Config"),
 ("py", r'''
 COOKBOOK_YAML = f"""
 version: 1.1
-comment: "Window-measure cookbook (Deep Dive, pitfall 3)."
+comment: "Window-measure cookbook (best practices: time comparisons)."
 source: {FQ_PLAIN}.sales
 filter: status <> 'Cancelled'
 fields:
@@ -60,27 +68,17 @@ measures:
 create_metric_view("g03_time_cookbook", COOKBOOK_YAML)
 '''),
 ("sql", r"""
--- See it: a hand-written LAG after the filter has nothing to look back at; the window measure does
-WITH m AS (
-  SELECT order_month, MEASURE(rev) AS rev, MEASURE(rev_last_year) AS rev_ly_window
-  FROM IDENTIFIER(g03_time_cookbook_mv)
-  WHERE order_month BETWEEN DATE'2026-01-01' AND DATE'2026-06-01'
-  GROUP BY ALL)
-SELECT order_month, rev, LAG(rev, 12) OVER (ORDER BY order_month) AS rev_ly_hand_written, rev_ly_window
-FROM m ORDER BY order_month
-"""),
-("md", r"""
-The full cookbook: month-over-month, year-over-year, rolling 3 months and YTD, all from one view.
-"""),
-("sql", r"""
-SELECT order_month, MEASURE(rev) AS net_revenue, ROUND(MEASURE(mom_pct), 1) AS mom_pct, ROUND(MEASURE(yoy_pct), 1) AS yoy_pct,
+-- Filtered to 2026, yet last year and year to date are still there
+SELECT order_month, MEASURE(rev) AS net_revenue, MEASURE(rev_last_year) AS same_month_last_year,
+       ROUND(MEASURE(yoy_pct), 1) AS yoy_pct, ROUND(MEASURE(mom_pct), 1) AS mom_pct,
        MEASURE(rev_rolling_3m) AS rolling_3m, MEASURE(rev_ytd) AS ytd
 FROM IDENTIFIER(g03_time_cookbook_mv)
 WHERE order_month BETWEEN DATE'2026-01-01' AND DATE'2026-07-01'
 GROUP BY ALL ORDER BY order_month
 """),
 ("md", r"""
+**Remember**
 * `trailing N` excludes the current period; add `inclusive` for "last N including this one".
-* Derive year (and quarter) **from the order field** (`DATE_TRUNC('YEAR', order_month)`), so YTD resets correctly.
+* Derive the year **from the window's order field** (`DATE_TRUNC('YEAR', order_month)`), so year to date resets correctly.
 """),
 ]

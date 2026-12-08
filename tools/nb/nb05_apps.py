@@ -1,4 +1,4 @@
-NAME = "06_Databricks_Apps"
+NAME = "05_Databricks_Apps"
 
 CELLS = [
 ("md", """
@@ -128,6 +128,6 @@ Open the URL, accept the permission prompt, pick a region and supplier, and subm
 | Dashboards | Rebuild one high-traffic report on it |
 | Apps | Validate one app idea with 3–5 users |
 
-🧹 **Clean up:** delete your app (*Compute → Apps*), your Genie Agent and dashboard, remove your `AIBI Workshop (<you>)` domains and draft Pages, then run `DROP SCHEMA <catalog>.<schema> CASCADE`.
+🧹 **Clean up:** delete your app (*Compute → Apps*), your Genie Agent and dashboard, then run `DROP SCHEMA <catalog>.<schema> CASCADE`.
 """),
 ]

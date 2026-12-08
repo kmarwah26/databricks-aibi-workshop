@@ -2,7 +2,7 @@
 
 Loads the settings saved once by 01_Setup_and_Agenda from /Workspace/Users/<you>/.aibi_workshop/config.json,
 sets the current catalog/schema and provides helpers: sql, try_sql, create_metric_view, api, save_config,
-find_domain, setup_my_domains, ...  Nothing here asks for input.
+...  Nothing here asks for input.
 """
 from databricks.sdk.runtime import spark, dbutils, display  # notebook globals, available to this module
 import json, os, re, uuid
@@ -35,8 +35,8 @@ w = WorkspaceClient()
 # %sql cells use a SQL session variable per view, private to your session:  FROM IDENTIFIER(sales_mv)
 ME = re.sub(r"[^a-z0-9]+", "_", USER.split("@")[0].lower()).strip("_")
 METRIC_VIEWS = ["sales_metrics", "plan_vs_actual_metrics", "fulfillment_metrics",
-                "abinbev_sales_metrics", "customer_metrics", "receivables_metrics",
-                "g02_fanout_wrong", "g03_time_cookbook", "g04_scenarios"]
+                "customer_metrics", "receivables_metrics",
+                "g03_time_cookbook"]
 
 
 def mv_name(base):
@@ -94,134 +94,8 @@ def create_metric_view(name, yaml_body, show=False):
 
 
 def api(method, path, body=None, query=None):
-    """Call a Databricks REST API as the current user (used for Genie, Domains, Pages)."""
+    """Call a Databricks REST API as the current user (used for Genie)."""
     return w.api_client.do(method, path, body=body, query=query)
-
-
-def api_once(method, path, body=None):
-    """Like api(), but a single attempt with no automatic retries.
-    The SDK retries 429 responses for up to 5 minutes; quota errors such as the account's domain limit
-    also come back as 429, so creates that can hit a quota use this to fail fast with the real message."""
-    import requests
-    r = requests.request(method, f"{w.config.host}{path}", json=body, timeout=60,
-                         headers={**w.config.authenticate(), "Content-Type": "application/json"})
-    if r.status_code >= 300:
-        try:
-            msg = r.json().get("message", r.text)
-        except Exception:
-            msg = r.text
-        raise Exception(f"{r.status_code} {msg[:300]}")
-    return r.json() if r.text.strip() else {}
-
-
-def hex_id():
-    return uuid.uuid4().hex
-
-
-_DOMAINS = None
-
-
-def list_domains(refresh=False):
-    """All Discover domains visible to you (cached; refresh=True re-reads them)."""
-    global _DOMAINS
-    if _DOMAINS is None or refresh:
-        _DOMAINS, tok = [], None
-        for _ in range(50):
-            r = api("GET", "/api/2.0/domains", query={"page_size": 100, **({"page_token": tok} if tok else {})})
-            _DOMAINS += r.get("domains", [])
-            tok = r.get("next_page_token")
-            if not tok:
-                break
-    return _DOMAINS
-
-
-def find_domain(tag_key, refresh=False):
-    """Return the domain dict whose governed tag is `tag_key`, or None."""
-    return next((d for d in list_domains(refresh) if d.get("tag_key") == tag_key), None)
-
-
-def general_domain_name():
-    """Resource name of the account's default 'General' domain (fallback home for Pages)."""
-    d = next((d for d in list_domains() if d.get("name", "").startswith("domains/system-general-domain")), None)
-    if d:
-        return d["name"]
-    try:  # the General domain id is derived from the account id
-        acct = api("GET", "/api/2.1/tag-policies", query={"page_size": 1})["tag_policies"][0]["account_id"]
-        return f"domains/system-general-domain-{acct}"
-    except Exception:
-        return None
-
-
-
-
-DOMAIN_ROOT = "AIBI Workshop"   # shared root domain (facilitator-created, optional)
-DOMAIN_SUBS = ["Sales", "Finance", "Supply Chain"]
-
-
-def setup_my_domains():
-    """Create (or reuse) your personal domains 'AIBI Workshop (<you>)' with subdomains '<Sub> (<you>)'.
-
-    Domains are backed by ACCOUNT-WIDE governed tags, so every name carries your user name. Creates are single
-    attempts (api_once); if one fails (no permission, account domain quota) this run's partial work is rolled back
-    and it falls back to the facilitator's shared domains, or to the General domain.
-    Returns (mode, {sub: domain dict}); mode is 'personal', 'shared' or 'general'. Saves what you own in your config."""
-    from urllib.parse import quote
-    root_key = f"{DOMAIN_ROOT} ({ME})"
-    keys = {s: f"{root_key}/{s} ({ME})" for s in DOMAIN_SUBS}
-    owned_tags, new_tags, new_domains = set(CFG.get("my_tag_policies", [])), [], []
-
-    def tag_exists(key):
-        try:
-            api("GET", f"/api/2.1/tag-policies/{quote(key, safe='')}")
-            return True
-        except Exception:
-            return False
-
-    def ensure(key, desc, parent_id=None):
-        if not tag_exists(key):
-            api_once("POST", "/api/2.1/tag-policies", body={"tag_key": key, "description": desc})
-            new_tags.append(key)
-        d = find_domain(key, refresh=True)
-        if not d:
-            d = api_once("POST", "/api/2.0/domains", body={"tag_key": key, "description": desc,
-                                                          **({"parent_domain_id": parent_id} if parent_id else {})})
-            new_domains.append(d["name"])
-        return d
-
-    try:
-        root = ensure(root_key, f"AI/BI workshop domain of {USER}.")
-        domain_of = {s: ensure(keys[s], f"{s} metrics of the AI/BI workshop ({USER}).", root["domain_id"]) for s in DOMAIN_SUBS}
-        mode = "personal"
-        save_config(my_domains=[root["name"]] + [domain_of[s]["name"] for s in DOMAIN_SUBS],
-                    my_tag_policies=sorted(owned_tags | set(new_tags)))
-    except Exception as e:
-        msg = str(e).splitlines()[0]
-        print("ℹ️ " + ("This account has reached its maximum number of Discover domains." if "maximum allowed number of domains" in msg
-                       else f"Can't create personal domains ({msg[:200]})."))
-        for name in reversed(new_domains):
-            try:
-                api("DELETE", f"/api/2.0/{name}")
-            except Exception:
-                pass
-        for key in reversed(new_tags):
-            try:
-                api("DELETE", f"/api/2.1/tag-policies/{quote(key, safe='')}")
-            except Exception:
-                pass
-        shared = {s: find_domain(f"{DOMAIN_ROOT}/{s}", refresh=True) for s in DOMAIN_SUBS}
-        if all(shared.values()):
-            mode, domain_of = "shared", shared
-        else:
-            g = general_domain_name()
-            if not g:
-                raise Exception("No domain available for Pages. Ask your facilitator to create the AIBI Workshop domains.")
-            mode, domain_of = "general", {s: {"name": g, "tag_key": None} for s in DOMAIN_SUBS}
-    save_config(domain_mode=mode, domain_root=root_key if mode == "personal" else DOMAIN_ROOT)
-    print(f"Mode: {mode.upper()}")
-    for s in DOMAIN_SUBS:
-        print(f"  {s:13s} → {domain_of[s].get('tag_key') or 'General domain'}")
-    return mode, domain_of
-
 
 
 def require(*objects):
