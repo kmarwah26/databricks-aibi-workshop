@@ -26,7 +26,8 @@ GROUP BY ALL"""),
     "otif": ("Fulfillment by month, region, DC", f"""
 SELECT delivery_month, region, distribution_center,
        MEASURE(delivered_lines) AS delivered_lines,
-       MEASURE(otif_rate) * MEASURE(delivered_lines) AS otif_lines
+       MEASURE(otif_rate) * MEASURE(delivered_lines) AS otif_lines,
+       MEASURE(late_rate) * MEASURE(delivered_lines) AS late_lines
 FROM {mv('fulfillment_metrics')}
 GROUP BY ALL"""),
     "plan": ("Plan vs actual by month and region", f"""
@@ -163,7 +164,7 @@ Add a bar chart of gross margin % by supplier (SUM(gross_margin) / SUM(net_reven
 ("md", """
 **Prompt 2 · supply chain page**
 ```text
-Add a page "Supply chain" with OTIF by distribution center by month from the otif dataset (SUM(otif_lines) / SUM(delivered_lines)).
+Add a page "Supply chain" using the otif dataset with two charts: a line chart of OTIF % by month (SUM(otif_lines) / SUM(delivered_lines), shown as a percentage), and a bar chart of late delivery % by distribution center (SUM(late_lines) / SUM(delivered_lines), shown as a percentage), sorted from highest to lowest.
 ```
 """),
 ("md", """
