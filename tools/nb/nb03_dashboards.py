@@ -88,7 +88,8 @@ def table_column(field, title, order, kind):
 
 
 layout = [
-    widget("hdr", 0, 0, 3, 2, text=["## Commercial Overview", "Distribuidora Brasil · certified metric views · BRL"]),
+    widget("hdr", 0, 0, 3, 2, text=["## Distribuidora Brasil · Commercial Overview\n",
+                                    "Net revenue, margin, targets and on-time delivery by region and supplier · amounts in BRL\n"]),
     filter_widget("f_date", 3, {"kpi": "order_month", "otif": "delivery_month", "plan": "month"}, "Month", "filter-date-range-picker"),
     filter_widget("f_region", 4, {"kpi": "region", "otif": "region", "plan": "region", "top_customers": "region"}, "Region"),
     filter_widget("f_supplier", 5, {"kpi": "supplier", "top_customers": "supplier"}, "Supplier"),
