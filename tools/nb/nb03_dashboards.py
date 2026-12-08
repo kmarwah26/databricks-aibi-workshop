@@ -59,10 +59,14 @@ def widget(wid, x, y, w, h, queries=None, spec=None, text=None):
     return {"widget": wd, "position": {"x": x, "y": y, "width": w, "height": h}}
 
 
-def counter(wid, x, dataset, expr, title):
+OTIF_DEFINITION = "On time in full: share of delivered order lines that arrived by the promised date with every case ordered."
+
+
+def counter(wid, x, dataset, expr, title, description=None):
+    frame = {"showTitle": True, "title": title, **({"showDescription": True, "description": description} if description else {})}
     return widget(wid, x, 2, 1, 2, [q(dataset, [("value", expr)])],
                   {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "value", "displayName": title}},
-                   "frame": {"showTitle": True, "title": title}})
+                   "frame": frame})
 
 
 def filter_widget(wid, x, field_by_dataset, title, kind="filter-multi-select"):
@@ -75,18 +79,6 @@ def filter_widget(wid, x, field_by_dataset, title, kind="filter-multi-select"):
                                               "frame": {"showTitle": True, "title": title}})
 
 
-def table_column(field, title, order, kind):
-    """A complete table column definition (the table widget rejects columns that only have a name)."""
-    num = kind != "string"
-    return {"fieldName": field, "displayName": field, "title": title, "type": kind, "displayAs": "number" if num else "string",
-            "visible": True, "order": order, "alignContent": "right" if num else "left",
-            **({"numberFormat": "#,##0"} if num else {}),
-            "booleanValues": ["false", "true"], "imageUrlTemplate": "{{ @ }}", "imageTitleTemplate": "{{ @ }}", "imageWidth": "",
-            "imageHeight": "", "linkUrlTemplate": "{{ @ }}", "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
-            "linkOpenInNewTab": True, "allowSearch": False, "allowHTML": False, "highlightLinks": False,
-            "useMonospaceFont": False, "preserveWhitespace": False}
-
-
 layout = [
     widget("hdr", 0, 0, 3, 2, text=["## Distribuidora Brasil · Commercial Overview\n",
                                     "Net revenue, margin, targets and on-time delivery by region and supplier · amounts in BRL\n"]),
@@ -96,7 +88,7 @@ layout = [
     counter("k_rev", 0, "kpi", "SUM(`net_revenue`)", "Net revenue (R$)"),
     counter("k_gm", 1, "kpi", "SUM(`gross_margin`) / SUM(`net_revenue`)", "Gross margin %"),
     counter("k_cases", 2, "kpi", "SUM(`cases_sold`)", "Cases sold"),
-    counter("k_otif", 3, "otif", "SUM(`otif_lines`) / SUM(`delivered_lines`)", "OTIF"),
+    counter("k_otif", 3, "otif", "SUM(`otif_lines`) / SUM(`delivered_lines`)", "OTIF", OTIF_DEFINITION),
     widget("trend", 0, 4, 4, 5, [q("plan", [("month", "`month`"), ("actual", "SUM(`actual_revenue`)"), ("target", "SUM(`target_revenue`)")])],
            {"version": 3, "widgetType": "line",
             "encodings": {"x": {"fieldName": "month", "scale": {"type": "temporal"}, "displayName": "Month"},
@@ -115,15 +107,15 @@ layout = [
            {"version": 3, "widgetType": "bar",
             "encodings": {"x": {"fieldName": "distribution_center", "scale": {"type": "categorical", "sort": {"by": "y"}}, "displayName": "Distribution center"},
                           "y": {"fieldName": "otif", "scale": {"type": "quantitative"}, "displayName": "OTIF"}},
-            "frame": {"showTitle": True, "title": "OTIF by distribution center (lowest first)"}}),
+            "frame": {"showTitle": True, "title": "OTIF by distribution center (lowest first)",
+                      "showDescription": True, "description": OTIF_DEFINITION}}),
     widget("top", 3, 9, 3, 5, [q("top_customers", [(c, f"`{c}`") for c in
                                                    ["customer_name", "channel", "city", "supplier", "net_revenue", "gross_margin", "orders"]],
                                  disaggregated=True)],
-           {"version": 1, "widgetType": "table",
-            "encodings": {"columns": [table_column(c, t, i, kind) for i, (c, t, kind) in enumerate(
-                [("customer_name", "Customer", "string"), ("channel", "Channel", "string"), ("city", "City", "string"),
-                 ("supplier", "Supplier", "string"), ("net_revenue", "Net revenue", "float"),
-                 ("gross_margin", "Gross margin", "float"), ("orders", "Orders", "integer")])]},
+           {"version": 2, "widgetType": "table", "rowsPerPage": 10,
+            "encodings": {"columns": [{"fieldName": c, "displayName": t} for c, t in
+                                      [("customer_name", "Customer"), ("channel", "Channel"), ("city", "City"), ("supplier", "Supplier"),
+                                       ("net_revenue", "Net revenue"), ("gross_margin", "Gross margin"), ("orders", "Orders")]]},
             "frame": {"showTitle": True, "title": "Top customers 2026"}}),
 ]
 
