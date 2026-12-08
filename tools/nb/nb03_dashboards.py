@@ -123,6 +123,7 @@ layout = [
 serialized = {
     "datasets": [{"name": k, "displayName": d, "queryLines": [sql_]} for k, (d, sql_) in DATASETS.items()],
     "pages": [{"name": "overview", "displayName": "Commercial Overview", "pageType": "PAGE_TYPE_CANVAS", "layout": layout}],
+    "uiSettings": {"genieSpace": {"isEnabled": True, "enablementMode": "ENABLED"}},   # "Ask Genie" on the published dashboard
 }
 
 DISPLAY_NAME = f"Commercial Overview - {USER.split('@')[0]}"
@@ -164,13 +165,25 @@ Add a bar chart of gross margin % by supplier (SUM(gross_margin) / SUM(net_reven
 ("md", """
 **Prompt 2 · supply chain: when and where deliveries slip**
 ```text
-Add a page "Supply chain: when and where deliveries slip" using the otif dataset with two charts: (1) a line chart of OTIF % by month split by region, where OTIF % = SUM(otif_lines) / SUM(delivered_lines), shown as a percentage; (2) a heatmap of late delivery % with distribution center on the y-axis and month on the x-axis, where late delivery % = SUM(late_lines) / SUM(delivered_lines).
+Add a page "Supply chain: when and where deliveries slip" using the otif dataset, filtered to 2025 and 2026, with two charts: (1) a line chart of OTIF % by month split by region, where OTIF % = SUM(otif_lines) / SUM(delivered_lines), shown as a percentage; (2) a heatmap of late delivery % with distribution center on the y-axis and month on the x-axis, where late delivery % = SUM(late_lines) / SUM(delivered_lines).
 ```
-**What to look for:** every **December** the whole network slips (late lines jump from about 8% to over 10%), with a smaller bump in February around Carnival. The gap between regions doesn't close: **CD Manaus** and **CD Recife** are the darkest rows of the heatmap, and the North and Northeast lines sit well below the South and Southeast.
+**What to look for:**
+* **CD Recife, Feb–May 2026:** the Northeast line drops from about 84% to 61% OTIF and Recife's heatmap row turns dark. Recife lost its main carrier contract; it recovers in June. This is the delivery side of Problem 2 in `02_Metric_Views`.
+* **CD Manaus, from July 2025:** a new river-route hub cuts late deliveries from about 18% to 8%. The North line climbs and the Manaus row cools.
+* **Every December:** the whole network slips with the Christmas peak (12% late against about 7%).
 """),
 ("md", """
 ---
-## 3. Make it interactive
+## 3. Talk to your data with Genie
+The build cell switched on **Genie** for this dashboard. On the **published** dashboard, viewers click **Ask Genie** and ask follow-up questions in plain language, in English or Portuguese. Genie answers from the dashboard's own datasets, so the answers use the same certified metric views as the charts.
+
+{{img:05_dashboard_genie}}
+
+Try it on the published link: *"What happened to OTIF in the Northeast in 2026?"* or *"Qual centro de distribuição teve mais atrasos em 2026?"*
+"""),
+("md", """
+---
+## 4. Make it interactive
 {{img:02_dashboard_filters}}
 
 * Month, Region and Supplier filters apply to every chart with that field. Click a bar to **cross-filter**.
@@ -178,11 +191,11 @@ Add a page "Supply chain: when and where deliveries slip" using the otif dataset
 """),
 ("md", """
 ---
-## 4. Publish and share
+## 5. Publish and share
 {{img:02_dashboard_publish}}
 
 * **Embedded credentials** (used above) show data through your access. **Individual credentials** apply each viewer's row-level security.
-* Add a **schedule** and **subscriptions**, and enable **Genie** so viewers can ask follow-up questions.
+* Add a **schedule** and **subscriptions** so the right people get the numbers without opening the dashboard.
 
 ➡️ Next: **`06_Databricks_Apps`**
 """),

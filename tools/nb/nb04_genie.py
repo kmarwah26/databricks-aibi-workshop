@@ -82,6 +82,7 @@ AGENT = {
         "Net revenue by supplier in 2026",
         "Which region is furthest behind target in 2026?",
         "Which distribution center has the worst OTIF this year?",
+        "What happened to OTIF in the Northeast in 2026?",
         "Top 5 customers by margin in the Northeast in 2025",
     ],
     "instructions": f"""- Scope: Distribuidora Brasil sales, targets and deliveries, Jan 2023 to Nov 2026, amounts in BRL. For forecasts or "why" questions, say this agent can't answer them and suggest asking the Commercial Analytics team.

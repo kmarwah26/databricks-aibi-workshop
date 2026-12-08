@@ -254,7 +254,11 @@ def statements(FQ):
              ROUND(list_price_case * cost_ratio * (1 + 0.05 * yi), 2) AS unit_cost,
              date_add(order_date, lead_time_days) AS promised_date,
              u_late < base_late_rate * CASE carrier WHEN 'Frota Propria' THEN 0.8 WHEN 'Braspress' THEN 1.0 WHEN 'JSL Logistica' THEN 1.1 ELSE 1.4 END
-                      * CASE month(order_date) WHEN 12 THEN 1.4 WHEN 2 THEN 1.2 ELSE 1.0 END AS is_late,
+                      * CASE month(order_date) WHEN 12 THEN 1.8 WHEN 2 THEN 1.3 ELSE 1.0 END      -- Christmas peak, Carnival
+                      -- operational events: CD Recife loses its main carrier contract (Feb-May 2026);
+                      -- CD Manaus opens a river-route hub (from Jul 2025)
+                      * CASE WHEN dc_key = 5 AND order_date BETWEEN DATE'2026-02-01' AND DATE'2026-05-31' THEN 3.0
+                             WHEN dc_key = 7 AND order_date >= DATE'2025-07-01' THEN 0.45 ELSE 1.0 END AS is_late,
              u_so < CASE WHEN category = 'Chocolate' AND month(order_date) IN (3, 4) THEN 0.10
                          WHEN category = 'Beer' AND month(order_date) IN (12, 1) THEN 0.06 ELSE 0.035 END
                     * CASE dc_key WHEN 7 THEN 2.2 WHEN 5 THEN 1.5 WHEN 3 THEN 1.2 ELSE 1.0 END AS is_short

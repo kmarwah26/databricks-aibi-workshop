@@ -401,7 +401,7 @@ SELECT 'Q1 2026 OTIF, all regions', ROUND(MEASURE(otif_rate) * 100, 1)
 FROM IDENTIFIER(fulfillment_mv) WHERE delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 """),
 ("md", """
-The Northeast reached about **97%** of its Q1 target, and its OTIF is about **4.5 points below** the company average. So the gap isn't only commercial: deliveries out of **CD Recife** (see the OTIF-by-DC query in §4) are part of the story. Two certified views answered it in seconds, with no spreadsheet reconciliation.
+The Northeast reached about **97%** of its Q1 target, but its OTIF was about **67%**, against **84%** for the company. So the miss isn't only commercial: in February **CD Recife** lost its main carrier and its late deliveries tripled. Two certified views answered it in seconds, with no spreadsheet reconciliation.
 """),
 ("md", """
 ---

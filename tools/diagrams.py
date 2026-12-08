@@ -1020,6 +1020,66 @@ D["03_one_to_many"] = one_to_many
 D["03_semiadditive"] = semiadditive
 
 
+# =============================================================================
+# 05 - talk to the dashboard with Genie
+# =============================================================================
+def dashboard_genie():
+    b = []
+    # --- dashboard mock (left)
+    b.append(rect(40, 84, 700, 470, WHITE, LGRAY, rx=12))
+    b.append(T(64, 118, "Distribuidora Brasil · Commercial Overview", 17, "bold", "start", NAVY))
+    b.append(T(64, 140, "Net revenue, margin, targets and on-time delivery by region and supplier · amounts in BRL", 11.5, "normal", "start", GRAY))
+    for i, (lab, val, col) in enumerate([("Net revenue", "R$ 3.3B", NAVY), ("Gross margin %", "19.4%", NAVY),
+                                          ("Cases sold", "42.2M", NAVY), ("OTIF", "87.2%", AMBER)]):
+        x = 64 + i * 166
+        b.append(rect(x, 160, 150, 74, SLATE_L, "none", rx=8))
+        b.append(T(x + 14, 184, lab, 11.5, "bold", "start", GRAY))
+        b.append(T(x + 14, 218, val, 22, "bold", "start", col))
+    b.append(rect(64, 252, 400, 280, SLATE_L, "none", rx=8))
+    b.append(T(80, 276, "Net revenue vs. target", 12.5, "bold", "start", NAVY))
+    pts_a = [(90, 470), (140, 455), (190, 440), (240, 448), (290, 420), (340, 405), (390, 380), (440, 360)]
+    pts_t = [(90, 460), (140, 448), (190, 432), (240, 430), (290, 412), (340, 398), (390, 385), (440, 370)]
+    b.append('<polyline fill="none" stroke="%s" stroke-width="3" points="%s"/>' % (BLUE, " ".join(f"{x},{y}" for x, y in pts_a)))
+    b.append('<polyline fill="none" stroke="%s" stroke-width="2" stroke-dasharray="6 5" points="%s"/>' % (GRAY, " ".join(f"{x},{y}" for x, y in pts_t)))
+    b.append(rect(480, 252, 236, 280, SLATE_L, "none", rx=8))
+    b.append(T(496, 276, "OTIF by distribution center", 12.5, "bold", "start", NAVY))
+    for i, (dc, v) in enumerate([("Recife", 0.78), ("Manaus", 0.82), ("Caxias", 0.87), ("Goiania", 0.88), ("Contagem", 0.90), ("Jundiai", 0.92)]):
+        y = 296 + i * 36
+        b.append(T(496, y + 15, dc, 11, "normal", "start", GRAY))
+        b.append(rect(560, y + 2, 140 * v, 18, AMBER if i == 0 else LGRAY, "none", rx=3))
+    # Ask Genie button
+    b.append(rect(600, 100, 120, 32, PURPLE, PURPLE, rx=16))
+    b.append(T(660, 121, "✦ Ask Genie", 13, "bold", "middle", WHITE))
+    b.append(path_arrow("M 722 116 C 760 116, 760 116, 788 116", PURPLE))
+    # --- Genie panel (right)
+    b.append(rect(790, 84, 370, 470, WHITE, PURPLE, rx=12, sw=2))
+    b.append(f'<rect x="790" y="84" width="370" height="44" rx="12" fill="{PURPLE_L}"/>')
+    b.append(f'<rect x="790" y="116" width="370" height="12" fill="{PURPLE_L}"/>')
+    b.append(T(810, 112, "✦ Genie · ask about this dashboard", 14, "bold", "start", PURPLE))
+    b.append(rect(880, 144, 262, 52, BLUE_L, "none", rx=10))
+    b.append(T(896, 166, "What happened to OTIF in the", 12.5, "normal", "start", NAVY))
+    b.append(T(896, 184, "Northeast in 2026?", 12.5, "normal", "start", NAVY))
+    b.append(rect(806, 210, 338, 300, SLATE_L, "none", rx=10))
+    b.append(T(822, 234, "OTIF in the Northeast fell to 62% in", 12.5, "normal", "start", NAVY))
+    b.append(T(822, 252, "Feb–May 2026, driven by CD Recife,", 12.5, "normal", "start", NAVY))
+    b.append(T(822, 270, "and recovered to 81% in June.", 12.5, "normal", "start", NAVY))
+    vals = [("J", 81), ("F", 61), ("M", 61), ("A", 63), ("M", 64), ("J", 81), ("J", 85)]
+    for i, (m, v) in enumerate(vals):
+        x = 836 + i * 42; h = (v - 40) * 3.2
+        col = RED if v < 70 else PURPLE
+        b.append(rect(x, 470 - h, 28, h, col, "none", rx=3))
+        b.append(T(x + 14, 466 - h, f"{v}%", 10.5, "bold", "middle", col))
+        b.append(T(x + 14, 488, m, 11, "normal", "middle", GRAY))
+    b.append(T(822, 302, "CD Recife · OTIF by month, 2026", 11.5, "bold", "start", GRAY))
+    b.append(T(810, 532, "Answered from the dashboard's datasets · Show SQL", 11.5, "normal", "start", GRAY, italic=True))
+    b.append(T(40, 586, "Viewers ask follow-up questions next to the charts, in English or Portuguese. "
+               "Genie writes SQL over the same certified metric views, so the numbers match the dashboard.", 13, "normal", "start", GRAY))
+    return doc(1200, 610, "".join(b), "Talk to your data: Genie inside the dashboard")
+
+
+D["05_dashboard_genie"] = dashboard_genie
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, fn in D.items():
