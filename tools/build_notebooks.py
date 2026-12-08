@@ -87,8 +87,7 @@ def load(name):
 
 def retext(src):
     """Rename notebooks/guides to the consolidated 7-notebook layout."""
-    for old, new in [("06_Cost_and_Query_Optimization", "07_Cost_and_Query_Optimization"),
-                     ("`00_Config`", "`aibi_config`"),
+    for old, new in [("`00_Config`", "`aibi_config`"),
                      ("00_Config", "aibi_config")]:
         src = src.replace(old, new)
     src = src.replace("guides/ (G01–G07)", "`03_Metric_Views_Deep_Dive`").replace("G01–G07", "Deep Dive Parts 1–8")
