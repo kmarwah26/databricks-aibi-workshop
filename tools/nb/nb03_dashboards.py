@@ -158,10 +158,18 @@ print(f"✅ Published:     {w.config.host}/dashboardsv3/{dash_id}/published")
 ("md", """
 ---
 ## 2. Extend it with Genie Code
-Open the **draft** link. Every dataset in the *Data* tab queries one of your certified metric views. Then open the **AI assistant** and paste these two prompts, one at a time:
+Open the **draft** link. Every dataset in the *Data* tab queries one of your certified metric views.
+
+Then open the **AI assistant** in the dashboard editor and paste the two prompts below, **one at a time**. Copy the text from each cell, paste it into the assistant, press Enter and wait for the widgets to appear before pasting the next.
+"""),
+("md", """
+**Prompt 1 · margin and volume**
 ```text
 Add a bar chart of gross margin % by supplier (SUM(gross_margin) / SUM(net_revenue) from the kpi dataset) and a line chart of cases sold by month, split by channel.
 ```
+"""),
+("md", """
+**Prompt 2 · supply chain page**
 ```text
 Add a page "Supply chain" with OTIF by distribution center by month from the otif dataset (SUM(otif_lines) / SUM(delivered_lines)).
 ```
