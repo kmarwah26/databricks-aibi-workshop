@@ -258,7 +258,11 @@ FROM IDENTIFIER(sales_mv) WHERE supplier = 'PepsiCo' AND order_year = 2026
 ## 4. Two more metric views: Finance and Supply Chain
 
 ### `plan_vs_actual_metrics`: targets and sales at different grains
-Targets exist per **region × month**, sales per **order line**. Joining targets onto every sales line would repeat each target thousands of times. Instead, the `source` is a SQL query that first brings both to region × month.
+FP&A sets **one target per region per month** (for example, *Northeast, March 2026*). Sales, on the other hand, are recorded **one row per order line**, so that same region and month has thousands of sales rows.
+
+If you joined the targets straight onto the sales rows, the one Northeast March target would be copied onto every one of those thousands of rows, and adding them up would multiply it (Problem 2 in §1).
+
+So this view's `source` is a SQL query that does the work first: it **adds up sales to one total per region and month**, then puts each total next to its target. The result has one row per region and month, with the actual and the target side by side.
 """),
 ("py", r'''
 PLAN_VS_ACTUAL_YAML = f"""
