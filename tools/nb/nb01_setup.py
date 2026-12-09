@@ -12,14 +12,13 @@ From raw tables to **certified metrics**, then **Genie Agents**, **dashboards** 
 ## 1. Settings (once)
 Run the next cell. Then enter the **catalog** your facilitator gave you in the widget at the top of the notebook and run the cell after it. Every other notebook reads these settings automatically.
 
-Your **schema** is named after you automatically (`aibi_wshp_<your user name>`), so many people can run this same notebook without overwriting each other's data. Leave the *Schema* widget blank. Only fill it in for a variant of your own schema, such as `aibi_wshp_<you>_dev`.
+Your **schema** is created for you and named after you (`aibi_wshp_<your user name>`), so many people can run this same notebook without overwriting each other's data.
 """),
 ("py", r'''
 import re
 USER = spark.sql("SELECT current_user()").first()[0]
 MY_SCHEMA = "aibi_wshp_" + re.sub(r"[^a-z0-9]+", "_", USER.split("@")[0].lower()).strip("_")
-dbutils.widgets.text("catalog", "main", "1. Catalog")
-dbutils.widgets.text("schema", "", "2. Schema (optional)")
+dbutils.widgets.text("catalog", "main", "Catalog")
 print(f"👆 Enter your catalog in the widget at the top, then run the next cell.\n   Your schema will be: {MY_SCHEMA}")
 '''),
 ("py", r'''
@@ -27,15 +26,7 @@ import json, os
 from databricks.sdk import WorkspaceClient
 w = WorkspaceClient()
 CATALOG = dbutils.widgets.get("catalog").strip()
-# Widget values are shared by everyone using this notebook, so a schema typed by someone else
-# (or another user's aibi_wshp_ name) must never be picked up: default to the current user's schema.
-_typed = re.sub(r"[^a-z0-9_]+", "_", dbutils.widgets.get("schema").strip().lower()).strip("_")
-if _typed == MY_SCHEMA or _typed.startswith(MY_SCHEMA + "_"):
-    SCHEMA = _typed                      # e.g. aibi_wshp_<you>_dev
-else:
-    if _typed:
-        print(f"ℹ️ Ignoring schema '{_typed}': it must start with {MY_SCHEMA}. Using {MY_SCHEMA}.")
-    SCHEMA = MY_SCHEMA
+SCHEMA = MY_SCHEMA                       # one schema per person: aibi_wshp_<you>
 
 if spark.sql(f"SHOW CATALOGS LIKE '{CATALOG}'").count() == 0:
     raise Exception(f"Catalog '{CATALOG}' not found. Ask your facilitator which catalog to use.")

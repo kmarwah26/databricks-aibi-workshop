@@ -37,7 +37,7 @@ Run them in order.
    * **Git folder:** clone this repo into a Git folder and open `notebooks/`.
 
    Keep `00_Config` and `00_Datagen` in the same folder as the other notebooks: every notebook loads them with `%run`.
-2. Open **`01_Setup_and_Agenda`** on serverless compute, run the first cell, type your **catalog** in the widget at the top and run the rest. Leave the *Schema* widget blank.
+2. Open **`01_Setup_and_Agenda`** on serverless compute, run the first cell, type your **catalog** in the widget at the top and run the rest. Your schema is created for you.
 3. Work through `02` → `02b` → `03` → `04` → `05`. Each notebook starts with a config cell that picks up your settings.
 
 ## Requirements
@@ -57,7 +57,7 @@ Everything an attendee creates carries their user name, so a whole room can shar
 
 | Object | Name |
 |---|---|
-| Schema | `aibi_wshp_<user>` (worked out from the signed-in user; a typed schema must start with it) |
+| Schema | `aibi_wshp_<user>` (worked out from the signed-in user) |
 | Metric views | `sales_metrics_<user>`, `plan_vs_actual_metrics_<user>`, … In `%sql` cells they're reached through per-session SQL variables, e.g. `FROM IDENTIFIER(sales_mv)` |
 | Genie Agent | `Distribuidora Brasil Analyst (<user>)` |
 | Dashboard | `Commercial Overview - <user>` |
