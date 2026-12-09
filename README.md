@@ -23,7 +23,7 @@ Run them in order.
 | Notebook | What you do |
 |---|---|
 | `01_Setup_and_Agenda` | Pick your catalog once; your own schema and the data are created for you |
-| `02_Metric_Views` | Start from two business problems, build three certified metric views (`sales_metrics`, `plan_vs_actual_metrics`, `fulfillment_metrics`), query them with `MEASURE()`, answer the business problems, materialize one for speed, certify them and learn their limits |
+| `02_Metric_Views` | Start from two business problems, build three certified metric views (`sales_metrics`, `plan_vs_actual_metrics`, `fulfillment_metrics`), query them with `MEASURE()`, answer the business problems, see how materialization speeds them up, certify them and learn their limits |
 | `02b_Metric_Views_Best_Practices` | Four best practices (customer grain, time comparisons, balances, performance), each with the YAML to copy, plus notes on fan-out and reusing views |
 | `03_Genie_Self_Service` | Build one Genie Agent on the certified views, apply the best practices and score it with benchmarks |
 | `04_AIBI_Dashboards` | Build the *Commercial Overview* dashboard, extend it with Genie Code, and talk to it with Genie |

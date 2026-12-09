@@ -819,6 +819,44 @@ def materialization():
 
 D["01_materialization"] = materialization
 
+def materialization_check():
+    b = []
+    def panel(x, y, w, h, title):
+        b.append(rect(x, y, w, h, WHITE, LGRAY, rx=10))
+        b.append(f'<rect x="{x}" y="{y}" width="{w}" height="34" rx="10" fill="{SLATE_L}"/>')
+        b.append(f'<rect x="{x}" y="{y + 24}" width="{w}" height="10" fill="{SLATE_L}"/>')
+        b.append(T(x + 16, y + 23, title, 13, "bold", "start", NAVY))
+    # EXPLAIN results
+    panel(40, 84, 1120, 220, "EXPLAIN EXTENDED · leaf of the query plan")
+    rows = [("SELECT order_month, region, MEASURE(net_revenue) …", GREEN, GREEN_L, "⚡ served from the materialization",
+             "Scan __materialization_mat_d536…___metric_view_mat_monthly_region_supplier_channel"),
+            ("SELECT brand, MEASURE(net_revenue) …", GRAY, SLATE_L, "computed from the sales table",
+             "Scan serverless_catalog.aibi_wshp_you.sales  (brand isn't in the copy)")]
+    for k, (q, c, f, verdict, leaf) in enumerate(rows):
+        y = 136 + k * 82
+        b.append(T(60, y, q, 13, "normal", "start", NAVY, mono=True))
+        b.append(rect(60, y + 12, 1080, 40, f, c, rx=8))
+        b.append(T(76, y + 37, leaf, 12.5, "normal", "start", NAVY, mono=True))
+        b.append(T(1124, y, verdict, 13, "bold", "end", c))
+    # refresh info
+    panel(40, 330, 540, 190, "DESCRIBE EXTENDED sales_metrics · # Refresh Information")
+    info = [("Latest Refresh Status", "Succeeded"), ("Last Refreshed", "2026-12-08T20:47:21Z"),
+            ("Refresh Schedule", "EVERY 6 HOURS"), ("Latest Refresh", "…/pipelines/d5365640…/updates/…")]
+    for k, (a, v) in enumerate(info):
+        y = 386 + k * 32
+        b.append(T(60, y, a, 13, "normal", "start", GRAY))
+        b.append(T(270, y, v, 13, "bold" if k == 0 else "normal", "start", GREEN if k == 0 else NAVY, mono=(k > 0)))
+    # what it means
+    b.append(box(620, 330, 540, 190, "What this tells you",
+                 "Dashboard and Genie questions grouped by month, region,\nsupplier or channel read a few thousand pre-computed rows.\n"
+                 "Anything else still works: it reads the sales table.\n\nThe copy refreshes every 6 hours (a managed pipeline).",
+                 BLUE_L, BLUE, BLUE, NAVY, tsize=15, ssize=13))
+    return doc(1200, 550, "".join(b), "Checking a materialization: example output")
+
+
+D["01_materialization_check"] = materialization_check
+
+
 
 def onto_domains():
     b = []

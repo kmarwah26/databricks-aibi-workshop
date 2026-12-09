@@ -464,19 +464,10 @@ The regional director gets this from two certified views in one query, instead o
 Try clustering the source table first (`02b_Metric_Views_Best_Practices`, best practice 4): it's free and helps every query. Materialization runs a managed pipeline, so it has a compute cost.
 """),
 ("md", """
-### Add the materialization block
-The same `sales_metrics` YAML as in §3, plus one block at the end:
+### How you'd turn it on (example, not run here)
+Materialization creates a managed pipeline that keeps running on a schedule, so in this workshop we only look at the code. In your own project you add **one block** at the end of the metric view YAML from §3 and run `CREATE OR REPLACE VIEW` again:
 
-| YAML | Meaning |
-|---|---|
-| `schedule: every 6 hours` | How often Databricks refreshes the pre-computed copy |
-| `mode: relaxed` | Queries read the copy as of its last refresh, without checking for newer data |
-| `type: aggregated` | Store pre-aggregated totals, not a copy of every row |
-| `dimensions` | The groupings to pre-compute: the ones the dashboard uses. Queries grouped by **fewer** of them (for example, by month only) are served too |
-| `measures` | Store **simple** measures (sums, counts). Ratios such as `gross_margin_pct` are worked out from them at query time |
-"""),
-("py", r'''
-MATERIALIZATION_YAML = """
+```yaml
 materialization:
   schedule: every 6 hours
   mode: relaxed
@@ -485,40 +476,37 @@ materialization:
       type: aggregated
       dimensions: [order_month, region, supplier, channel]
       measures: [net_revenue, cogs, cases_sold]
-"""
-create_metric_view("sales_metrics", SALES_METRICS_YAML + MATERIALIZATION_YAML)
+```
 
-# Creating the view starts the first refresh automatically (a serverless pipeline).
-# Queries only use the copy once that refresh has finished, so wait for it here.
-import time
-for _ in range(90):
-    info = {r[0]: r[1] for r in spark.sql(f"DESCRIBE EXTENDED {mvq('sales_metrics')}").collect()}
-    status = info.get("Latest Refresh Status") or "Starting"
-    if status.lower() in ("succeeded", "failed", "canceled", "cancelled"):
-        break
-    print(f"⏳ {status}…")
-    time.sleep(20)
-print(f"{'✅' if status.lower() == 'succeeded' else '⚠️'} first refresh: {status}  ·  pipeline: {info.get('Latest Refresh', '')}")
-'''),
-("md", """
-**Check it's used.** `EXPLAIN EXTENDED` shows how Databricks will run a query. If it was rewritten to use the pre-computed copy, the plan mentions `__materialization`. The second query asks for a field that isn't in the copy (`brand`), so it falls back to the raw `sales` lines, and still returns the right answer.
+| YAML | Meaning |
+|---|---|
+| `schedule: every 6 hours` | How often Databricks refreshes the pre-computed copy |
+| `mode: relaxed` | Queries read the copy as of its last refresh, without checking for newer data |
+| `type: aggregated` | Store pre-aggregated totals, not a copy of every row |
+| `dimensions` | The groupings to pre-compute: the ones the dashboard uses. Queries grouped by **fewer** of them (for example, by month only) are served too |
+| `measures` | Store **simple** measures (sums, counts). Ratios such as `gross_margin_pct` are worked out from them at query time |
+
+Creating the view starts the first refresh automatically. Queries use the copy once that refresh has finished.
 """),
-("py", r'''
-def uses_materialization(sql):
-    plan = spark.sql("EXPLAIN EXTENDED " + sql).first()[0]
-    return "__materialization" in plan
-
-checks = {
-    "net revenue by month and region (in the copy)":
-        f"SELECT order_month, region, MEASURE(net_revenue) FROM {mv('sales_metrics')} GROUP BY ALL",
-    "net revenue by brand (brand isn't in the copy)":
-        f"SELECT brand, MEASURE(net_revenue) FROM {mv('sales_metrics')} GROUP BY ALL",
-}
-for label, sql in checks.items():
-    print(("⚡ served from the materialization  " if uses_materialization(sql) else "🐢 computed from the sales table   ") + label)
-'''),
 ("md", """
-To see the refresh schedule, the last refresh and a link to the pipeline, run `DESCRIBE EXTENDED` on the view, or open it in Catalog Explorer (*Overview → Refresh Schedule*). To refresh outside the schedule, run `REFRESH MATERIALIZED VIEW <metric view>` (it fails if a refresh is already running).
+### How you'd check it's used
+`EXPLAIN EXTENDED` shows how Databricks will run a query. If the query was rewritten to read the pre-computed copy, the plan mentions `__materialization`:
+
+```sql
+-- Grouped by fields that are in the copy: served from the materialization
+EXPLAIN EXTENDED
+SELECT order_month, region, MEASURE(net_revenue) FROM sales_metrics GROUP BY ALL;
+
+-- brand isn't in the copy: computed from the sales table (still the right answer)
+EXPLAIN EXTENDED
+SELECT brand, MEASURE(net_revenue) FROM sales_metrics GROUP BY ALL;
+```
+
+What that looks like, along with the refresh information Databricks shows for the view:
+
+{{img:01_materialization_check}}
+
+To see the schedule, the last refresh and the pipeline, run `DESCRIBE EXTENDED` on the view or open it in Catalog Explorer (*Overview → Refresh Schedule*). To refresh outside the schedule, run `REFRESH MATERIALIZED VIEW <metric view>`.
 """),
 ("md", """
 ---

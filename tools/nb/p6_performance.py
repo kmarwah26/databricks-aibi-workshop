@@ -9,7 +9,7 @@ CELLS = [
 
 **How:**
 1. **Cluster the source table** on the columns people filter by most, usually the date plus one or two others such as `region` (up to four). It's free and speeds up every metric view on that table.
-2. **Materialize** only the heavy, repeated groupings that are still slow. You did this for `sales_metrics` in §6 of `02_Metric_Views`.
+2. **Materialize** only the heavy, repeated groupings that are still slow. See §6 of `02_Metric_Views` for how it works.
 
 `CLUSTER BY` tells Delta which columns to keep together (liquid clustering). `OPTIMIZE` rewrites the existing files in that order; new data is clustered as it arrives.
 """),
