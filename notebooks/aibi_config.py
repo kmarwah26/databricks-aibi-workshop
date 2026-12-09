@@ -98,6 +98,11 @@ def api(method, path, body=None, query=None):
     return w.api_client.do(method, path, body=body, query=query)
 
 
+def hex_id():
+    """Random 32-character hex id (Genie serialized_space items need one each)."""
+    return uuid.uuid4().hex
+
+
 def require(*objects):
     """Fail early with a helpful message if prerequisite objects from earlier notebooks are missing."""
     missing = [o for o in objects if not spark.catalog.tableExists(mv(o) if o in METRIC_VIEWS else f"{FQ_PLAIN}.{o}")]
