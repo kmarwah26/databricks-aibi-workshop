@@ -19,12 +19,12 @@ Define the business metrics of *Distribuidora Brasil* once, in Unity Catalog, an
 | **Gross margin %** | Share of net revenue left after product cost | `(net revenue − COGS) / net revenue` |
 | **Discount rate** | Share of the list value given away as discounts | `1 − net revenue / gross sales` |
 | **AOV** (average order value) | Average net revenue per order | `net revenue / orders` |
-| **Active customers** (*positivação*) | Customers who bought at least once in the period | `COUNT(DISTINCT customer)` |
+| **Active customers** | Customers who bought at least once in the period | `COUNT(DISTINCT customer)` |
 | **Target attainment** | Actual net revenue against the FP&A (Financial Planning & Analysis) target | `actual / target` |
 | **OTIF** (on time in full) | Share of delivered order lines that arrived **by the promised date** and **with every case ordered** | `on-time and complete lines / delivered lines` |
 | **Late delivery rate** | Share of delivered lines that arrived after the promised date | `late lines / delivered lines` |
 
-*Also used:* **BRL** = Brazilian real (R$), **DC** = distribution center (*CD*, centro de distribuição), **SKU** = stock keeping unit (one product).
+*Also used:* **BRL** = Brazilian real (R$), **DC** = distribution center (the data names them *CD …*, e.g. CD Recife), **SKU** = stock keeping unit (one product).
 """),
 ("run", "./00_Config"),
 ("md", """
@@ -135,22 +135,20 @@ fields:
   - name: supplier
     expr: product.supplier
     display_name: Supplier
-    synonyms: ['manufacturer', 'fornecedor']
+    synonyms: ['manufacturer', 'vendor']
   - name: brand
     expr: product.brand
     display_name: Brand
-    synonyms: ['marca']
   - name: category
     expr: product.category
     display_name: Category
   - name: channel
     expr: customer.channel
     display_name: Customer Channel
-    synonyms: ['trade channel', 'canal']
+    synonyms: ['trade channel']
   - name: region
     expr: customer.region
     display_name: Region
-    synonyms: ['regiao']
   - name: state
     expr: customer.state_name
     display_name: State
@@ -165,7 +163,7 @@ measures:
     expr: SUM(source.net_amount)
     display_name: Net Revenue
     comment: "Value after discounts in BRL, cancelled orders excluded."
-    synonyms: ['revenue', 'sales', 'faturamento', 'receita']
+    synonyms: ['revenue', 'sales', 'turnover']
     format:
       type: currency
       currency_code: BRL
@@ -176,11 +174,11 @@ measures:
   - name: cogs
     expr: SUM(source.cost_amount)
     display_name: Cost of Goods Sold
-    synonyms: ['COGS', 'custo']
+    synonyms: ['COGS', 'product cost']
   - name: cases_sold
     expr: SUM(source.quantity_cases)
     display_name: Cases Sold
-    synonyms: ['volume', 'caixas']
+    synonyms: ['volume', 'cases']
   - name: order_count
     expr: COUNT(DISTINCT source.order_key)
     display_name: Orders
@@ -188,14 +186,14 @@ measures:
     expr: COUNT(DISTINCT source.customer_key)
     display_name: Active Customers
     comment: "Distinct customers with at least one order in the period."
-    synonyms: ['positivacao', 'buying customers']
+    synonyms: ['buying customers']
 
   # composed measures reuse other measures with MEASURE()
   - name: gross_margin_pct
     expr: (MEASURE(net_revenue) - MEASURE(cogs)) / MEASURE(net_revenue)
     display_name: Gross Margin %
     comment: "(Net revenue - COGS) / net revenue."
-    synonyms: ['margin', 'margem']
+    synonyms: ['margin']
     format:
       type: percentage
   - name: discount_rate
@@ -208,7 +206,7 @@ measures:
     expr: MEASURE(net_revenue) / MEASURE(order_count)
     display_name: Average Order Value
     comment: "AOV: net revenue / number of orders."
-    synonyms: ['AOV', 'ticket medio']
+    synonyms: ['AOV', 'basket size']
     format:
       type: currency
       currency_code: BRL
@@ -311,7 +309,7 @@ measures:
   - name: target_revenue
     expr: SUM(target_revenue)
     display_name: Target Net Revenue
-    synonyms: ['plan', 'budget', 'meta']
+    synonyms: ['plan', 'budget', 'goal']
   - name: attainment
     expr: MEASURE(actual_revenue) / MEASURE(target_revenue)
     display_name: Target Attainment
@@ -381,7 +379,7 @@ measures:
     expr: COUNT_IF(source.delivery_date > source.promised_date) / COUNT(1)
     display_name: Late Delivery Rate
     comment: "Share of delivered lines that arrived after the promised date."
-    synonyms: ['atraso']
+    synonyms: ['delays']
     format:
       type: percentage
 """

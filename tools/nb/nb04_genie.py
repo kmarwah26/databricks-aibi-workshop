@@ -27,12 +27,12 @@ Build **one Genie Agent** on the certified metric views from `02_Metric_Views`, 
 |---|---|
 | **Focused scope and audience** | One audience (regional sales & supply managers), one company, a clear title and description |
 | **Curated data only** | Three **certified metric views**, no raw tables. Joins, filters and KPI formulas are already in the views, so Genie doesn't guess them |
-| **Rich metadata where the data lives** | `comment`, `display_name` and `synonyms` from the metric view YAML in `02_Metric_Views` (`faturamento`, `margem`, `positivacao`…) |
-| **Short, specific instructions** | Which view answers what, exact filter values, Portuguese → English region names, time defaults and number formats. Bullets, one rule each |
+| **Rich metadata where the data lives** | `comment`, `display_name` and `synonyms` from the metric view YAML in `02_Metric_Views` (`revenue`, `margin`, `buying customers`…) |
+| **Short, specific instructions** | Which view answers what, exact filter values, time defaults and number formats. Bullets, one rule each |
 | **Example SQL for tricky patterns** | Parameterized queries (`:year`, `:region`, `:quarter`). When Genie reuses one, the answer is marked **Trusted** |
 | **Trusted functions for exact recipes** | `top_customers()`: "top" means ranked by gross margin, with at least 3 orders |
 | **Sample questions** | Shown to users on the agent's start screen |
-| **Benchmarks** | Test questions with known-correct SQL, in English and Portuguese, covering every view and the function |
+| **Benchmarks** | Test questions with known-correct SQL, covering every view and the function |
 """),
 ("md", """
 ### A trusted function for an exact recipe
@@ -88,14 +88,14 @@ AGENT = {
     "instructions": f"""- Scope: Distribuidora Brasil sales, targets and deliveries, Jan 2023 to Nov 2026, amounts in BRL. For forecasts or "why" questions, say this agent can't answer them and suggest asking the Commercial Analytics team.
 - Sales questions (revenue, margin, cases, customers, orders, discount): use {mv_name('sales_metrics')}.
 - Target, plan, budget, meta, attainment or gap questions: use {mv_name('plan_vs_actual_metrics')}. Targets exist only per region and month.
-- Delivery questions (OTIF, on time in full, late deliveries, atraso): use {mv_name('fulfillment_metrics')}, with delivery_month / delivery_year for time.
+- Delivery questions (OTIF, on time in full, late deliveries): use {mv_name('fulfillment_metrics')}, with delivery_month / delivery_year for time.
 - Top / best / most profitable customers: call the top_customers function.
 - Always use MEASURE() on the measures; never re-calculate a KPI from raw columns.
-- Definitions: OTIF = on time in full, the share of delivered lines that arrived by the promised date with every case ordered. AOV = average order value (net revenue / orders). COGS = cost of goods sold. Active customers (positivacao) = customers with at least one order.
-- Regions are exactly 'Southeast', 'South', 'Northeast', 'Central-West', 'North'. Portuguese names map to them: Sudeste = Southeast, Sul = South, Nordeste = Northeast, Centro-Oeste = Central-West, Norte = North.
+- Definitions: OTIF = on time in full, the share of delivered lines that arrived by the promised date with every case ordered. AOV = average order value (net revenue / orders). COGS = cost of goods sold. Active customers = customers with at least one order.
+- Regions are exactly 'Southeast', 'South', 'Northeast', 'Central-West', 'North'.
 - Suppliers are exactly 'AB InBev', 'PepsiCo', 'Mondelez'. Filter with =, never LIKE.
 - "This year" = 2026 and "last year" = 2025. 2026 data ends in November, so compare it with Jan-Nov of 2025.
-- Show money in BRL without decimals and percentages with one decimal. Answer in the language of the question.""",
+- Show money in BRL without decimals and percentages with one decimal.""",
     "examples": [
         ("Net revenue and gross margin by supplier for a year",
          f"SELECT supplier, MEASURE(net_revenue) AS net_revenue, MEASURE(gross_margin_pct) AS gross_margin_pct FROM {SALES} WHERE order_year = :year GROUP BY ALL ORDER BY net_revenue DESC"),
@@ -110,13 +110,9 @@ AGENT = {
     "benchmarks": [
         ("What was net revenue in 2025?",
          f"SELECT MEASURE(net_revenue) FROM {SALES} WHERE order_year = 2025"),
-        ("Qual foi o faturamento em 2025?",
-         f"SELECT MEASURE(net_revenue) FROM {SALES} WHERE order_year = 2025"),
         ("Which supplier had the highest gross margin % in 2025?",
          f"SELECT supplier, MEASURE(gross_margin_pct) AS gm FROM {SALES} WHERE order_year = 2025 GROUP BY ALL ORDER BY gm DESC LIMIT 1"),
         ("What was target attainment for the Northeast in Q1 2026?",
-         f"SELECT MEASURE(attainment) FROM {PLAN} WHERE region = 'Northeast' AND quarter = '2026-Q1'"),
-        ("Qual foi o atingimento da meta no Nordeste no primeiro trimestre de 2026?",
          f"SELECT MEASURE(attainment) FROM {PLAN} WHERE region = 'Northeast' AND quarter = '2026-Q1'"),
         ("What was OTIF in 2025?",
          f"SELECT MEASURE(otif_rate) FROM {FULFIL} WHERE delivery_year = 2025"),
@@ -158,7 +154,7 @@ except Exception:
 print(f"✅ {AGENT['title']}  →  {w.config.host}/genie/rooms/{AGENT_ID}")
 '''),
 ("md", """
-👉 **Open the agent** (link above). Look at the *Data*, *Instructions* and *Benchmarks* tabs, then ask a few questions in English and Portuguese, for example *"O Nordeste está abaixo da meta por vendas ou por entregas?"*
+👉 **Open the agent** (link above). Look at the *Data*, *Instructions* and *Benchmarks* tabs, then ask a few questions of your own, for example *"Is the Northeast behind target because of sales or deliveries?"*
 """),
 ("md", """
 ---

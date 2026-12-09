@@ -90,7 +90,7 @@ A **Page** is the governed business definition of a term: definition, synonyms, 
 """),
 ("md", """
 ### Together: a business ontology
-An **ontology** is the shared vocabulary of the business: its terms and how they connect. Domains group the terms, Pages define them, metric views calculate them, and tables hold the data. Making this chain explicit and governed is what lets Genie turn *"entrega no prazo"* into the certified OTIF, and gives everyone the same answer.
+An **ontology** is the shared vocabulary of the business: its terms and how they connect. Domains group the terms, Pages define them, metric views calculate them, and tables hold the data. Making this chain explicit and governed is what lets Genie turn *"on-time delivery"* into the certified OTIF, and gives everyone the same answer.
 
 {{img:02b_ontology}}
 

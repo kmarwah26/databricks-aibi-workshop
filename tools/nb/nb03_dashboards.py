@@ -175,11 +175,11 @@ Add a page "Supply chain: when and where deliveries slip" using the otif dataset
 ("md", """
 ---
 ## 3. Talk to your data with Genie
-The build cell switched on **Genie** for this dashboard. On the **published** dashboard, viewers click **Ask Genie** and ask follow-up questions in plain language, in English or Portuguese. Genie answers from the dashboard's own datasets, so the answers use the same certified metric views as the charts.
+The build cell switched on **Genie** for this dashboard. On the **published** dashboard, viewers click **Ask Genie** and ask follow-up questions in plain language. Genie answers from the dashboard's own datasets, so the answers use the same certified metric views as the charts.
 
 {{img:05_dashboard_genie}}
 
-Try it on the published link: *"What happened to OTIF in the Northeast in 2026?"* or *"Qual centro de distribuição teve mais atrasos em 2026?"*
+Try it on the published link: *"What happened to OTIF in the Northeast in 2026?"* or *"Which distribution center had the most late deliveries in 2026?"*
 """),
 ("md", """
 ---

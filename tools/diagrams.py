@@ -854,7 +854,7 @@ def onto_page():
     b.append(T(64, 126, "OTIF", 20, "bold", "start", NAVY))
     b.append(T(576, 126, "Page · Supply Chain", 12.5, "normal", "end", AMBER))
     rows = [("Definition", "Share of delivered order lines that arrived by\nthe promised date with every case ordered."),
-            ("Synonyms", "on time in full · entrega no prazo"),
+            ("Synonyms", "on time in full · on-time delivery"),
             ("Owner", "Logistics"),
             ("Calculated by", "fulfillment_metrics  ›  otif_rate")]
     y = 160
@@ -894,7 +894,7 @@ def onto_graph():
     # Genie example
     b.append(rect(40, 260, 1120, 150, SLATE_L, LGRAY, rx=12))
     b.append(T(64, 294, "Why it matters: Genie resolves a question through the same chain", 15, "bold", "start", NAVY))
-    steps = ['"Entrega no prazo no Nordeste?"', "synonym → OTIF (Page)", "otif_rate in fulfillment_metrics", "one certified answer"]
+    steps = ['"On-time delivery in the Northeast?"', "synonym → OTIF (Page)", "otif_rate in fulfillment_metrics", "one certified answer"]
     for i, st in enumerate(steps):
         x = 64 + i * 276
         b.append(rect(x, 316, 250, 60, WHITE, LGRAY, rx=8))
@@ -967,7 +967,7 @@ def dashboard_genie():
         b.append(T(x + 14, 488, m, 11, "normal", "middle", GRAY))
     b.append(T(822, 302, "CD Recife · OTIF by month, 2026", 11.5, "bold", "start", GRAY))
     b.append(T(810, 532, "Answered from the dashboard's datasets · Show SQL", 11.5, "normal", "start", GRAY, italic=True))
-    b.append(T(40, 586, "Viewers ask follow-up questions next to the charts, in English or Portuguese. "
+    b.append(T(40, 586, "Viewers ask follow-up questions next to the charts, in plain language. "
                "Genie writes SQL over the same certified metric views, so the numbers match the dashboard.", 13, "normal", "start", GRAY))
     return doc(1200, 610, "".join(b), "Talk to your data: Genie inside the dashboard")
 
