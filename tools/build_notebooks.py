@@ -68,8 +68,35 @@ DEEP_DIVE_INTRO = """
 | 3 | **Balances: take the last value, not the sum** | Receivables, stock, headcount, open orders | `semiadditive: last` |
 | 4 | **Performance: cluster the source table first** | Slow dashboards on large tables | `CLUSTER BY`, then materialize if needed |
 
-Run the config cell first. Each section is independent and uses the data from `01_Setup_and_Agenda`.
+We start with a quick look at how to organise certified metrics for the business (no code), then the four practices. Run the config cell first; each practice is independent and uses the data from `01_Setup_and_Agenda`.
 """
+
+ONTOLOGY_CELLS = [
+("md", """
+---
+## Organise metrics for the business: domains, Pages and ontology
+Certified metric views answer *how* a KPI is calculated. Business users also need to **find** it and know **what it means**. Unity Catalog's **Discover** page does that with two building blocks.
+
+### Domains: where to find a metric
+A **domain** is a business area (Sales, Finance, Supply Chain) with an owner. Metric views, dashboards and Genie agents join a domain by carrying its governed tag, so people browse by area instead of by `catalog.schema`.
+
+{{img:02b_domains}}
+"""),
+("md", """
+### Pages: what a metric means
+A **Page** is the governed business definition of a term: definition, synonyms, owner, and a link to the metric view and measure that calculate it. The Page says *what*, the metric view says *how*.
+
+{{img:02b_page}}
+"""),
+("md", """
+### Together: a business ontology
+An **ontology** is the shared vocabulary of the business: its terms and how they connect. Domains group the terms, Pages define them, metric views calculate them, and tables hold the data. Making this chain explicit and governed is what lets Genie turn *"entrega no prazo"* into the certified OTIF, and gives everyone the same answer.
+
+{{img:02b_ontology}}
+
+Domains are backed by account-wide governed tags, so in production a data governance team usually sets them up once per business area.
+"""),
+]
 
 
 CLOSING = """
@@ -150,7 +177,7 @@ def build_all():
                 label = "Facilitator appendix · " if e.startswith("f") else "📚 Appendix · "
                 cells += appendix(load(e), label)
         else:
-            cells = [("md", DEEP_DIVE_INTRO), ("py", CONFIG_IMPORT)]
+            cells = [("md", DEEP_DIVE_INTRO)] + ONTOLOGY_CELLS + [("py", CONFIG_IMPORT)]
             for m, n in PARTS:
                 cells += appendix(load(m), f"{n} · ")
             cells.append(("md", CLOSING))

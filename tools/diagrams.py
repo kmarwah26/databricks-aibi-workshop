@@ -820,6 +820,97 @@ def materialization():
 D["01_materialization"] = materialization
 
 
+def onto_domains():
+    b = []
+    b.append(rect(40, 80, 1120, 44, NAVY, NAVY, rx=10))
+    b.append(T(60, 108, "Discover  ›  Browse by domain", 15, "bold", "start", WHITE))
+    b.append(T(1140, 108, "a domain = a business area, backed by a governed tag", 12.5, "normal", "end", "#CFE0E5"))
+    cols = [("Sales", BLUE, BLUE_L, ["sales_metrics  ✔"], ["Net Revenue", "Gross Margin %"], "Commercial team"),
+            ("Finance", PURPLE, PURPLE_L, ["plan_vs_actual_metrics  ✔"], ["Target Attainment"], "FP&A"),
+            ("Supply Chain", AMBER, AMBER_L, ["fulfillment_metrics  ✔"], ["OTIF", "Late Delivery Rate"], "Logistics")]
+    for i, (name, c, f, mvs, pages, owner) in enumerate(cols):
+        x = 40 + i * 380
+        b.append(rect(x, 140, 360, 236, f, c, rx=12, sw=2))
+        b.append(T(x + 18, 172, name, 18, "bold", "start", c))
+        b.append(T(x + 342, 172, "owner: " + owner, 12, "normal", "end", GRAY))
+        y = 200
+        for head, items, mono in (("METRIC VIEWS", mvs, True), ("PAGES", pages, False)):
+            b.append(T(x + 18, y, head, 11.5, "bold", "start", NAVY))
+            y += 8
+            for it in items:
+                b.append(rect(x + 18, y, 324, 30, WHITE, LGRAY, rx=6))
+                b.append(T(x + 30, y + 20, it, 13, "normal", "start", NAVY, mono=mono))
+                y += 36
+            y += 16
+    b.append(T(40, 412, "Business users browse by area instead of by catalog.schema. A view joins a domain by carrying its tag:", 13.5, "normal", "start", NAVY))
+    b.append(T(40, 436, "ALTER VIEW sales_metrics SET TAGS ('Sales')", 13, "normal", "start", GRAY, mono=True))
+    return doc(1200, 466, "".join(b), "Domains: organise metrics the way the business is organised")
+
+
+def onto_page():
+    b = []
+    # page card
+    b.append(rect(40, 90, 560, 360, WHITE, AMBER, rx=12, sw=2))
+    b.append(T(64, 126, "OTIF", 20, "bold", "start", NAVY))
+    b.append(T(576, 126, "Page · Supply Chain", 12.5, "normal", "end", AMBER))
+    rows = [("Definition", "Share of delivered order lines that arrived by\nthe promised date with every case ordered."),
+            ("Synonyms", "on time in full · entrega no prazo"),
+            ("Owner", "Logistics"),
+            ("Calculated by", "fulfillment_metrics  ›  otif_rate")]
+    y = 160
+    for k, v in rows:
+        b.append(T(64, y + 4, k.upper(), 11.5, "bold", "start", GRAY))
+        b.append(T(64, y + 26, v, 14, "normal", "start", NAVY, mono=(k == "Calculated by")))
+        y += 44 + 18 * v.count("\n") + 22
+    # metric view card
+    b.append(box(760, 150, 400, 110, "fulfillment_metrics", "metric view · measure otif_rate\nCOUNT_IF(on time AND in full) / COUNT(1)",
+                 BLUE_L, BLUE, BLUE, NAVY, tsize=16, ssize=12.5, mono_sub=False))
+    b.append(arrow(602, 205, 756, 205, NAVY, "how it's calculated", lsize=12.5))
+    b.append(arrow(756, 232, 602, 232, NAVY, "what it means", lsize=12.5, loff=(0, 22)))
+    b.append(box(760, 310, 400, 120, "Genie, dashboards, people", "find the term, read the definition,\nand get the same number everywhere",
+                 SLATE_L, LGRAY, NAVY, GRAY, tsize=15, ssize=12.5))
+    b.append(T(40, 486, "A Page is the governed business definition of a term. The metric view is the executable logic. Link them both ways.",
+               13.5, "normal", "start", NAVY))
+    return doc(1200, 515, "".join(b), "Pages: write down what a metric means")
+
+
+def onto_graph():
+    b = []
+    layers = [("Domain", "business area", "Supply Chain", AMBER, AMBER_L),
+              ("Business term", "Page", "OTIF", PURPLE, PURPLE_L),
+              ("Metric", "metric view measure", "otif_rate\nin fulfillment_metrics", BLUE, BLUE_L),
+              ("Data", "Unity Catalog tables", "sales  ·  customers", GREEN, GREEN_L)]
+    x0, w, gap = 40, 222, 76
+    for i, (name, kind, ex, c, f) in enumerate(layers):
+        x = x0 + i * (w + gap)
+        b.append(T(x + w / 2, 110, name, 16, "bold", "middle", c))
+        b.append(T(x + w / 2, 130, kind, 12, "normal", "middle", GRAY))
+        b.append(box(x, 145, w, 70, None, ex, f, c, ssize=13.5, scolor=NAVY, mono_sub=(i == 3)))
+        if i < 3:
+            b.append(arrow(x + w + 2, 180, x + w + gap - 4, 180, GRAY))
+    rels = ["contains", "computed by", "reads"]
+    for i, r in enumerate(rels):
+        b.append(T(x0 + (i + 1) * (w + gap) - gap / 2, 168, r, 11.5, "normal", "middle", GRAY, halo=True))
+    # Genie example
+    b.append(rect(40, 260, 1120, 150, SLATE_L, LGRAY, rx=12))
+    b.append(T(64, 294, "Why it matters: Genie resolves a question through the same chain", 15, "bold", "start", NAVY))
+    steps = ['"Entrega no prazo no Nordeste?"', "synonym → OTIF (Page)", "otif_rate in fulfillment_metrics", "one certified answer"]
+    for i, st in enumerate(steps):
+        x = 64 + i * 276
+        b.append(rect(x, 316, 250, 60, WHITE, LGRAY, rx=8))
+        b.append(T(x + 125, 351, st, 12.5, "bold" if i == 3 else "normal", "middle", NAVY))
+        if i < 3:
+            b.append(arrow(x + 252, 346, x + 272, 346, GRAY))
+    b.append(T(40, 444, "Ontology = the shared vocabulary of business terms and how they connect to metrics and data. "
+                        "Domains and Pages make it explicit and governed.", 13.5, "normal", "start", NAVY))
+    return doc(1200, 470, "".join(b), "Together: a business ontology on top of your data")
+
+
+D["02b_domains"] = onto_domains
+D["02b_page"] = onto_page
+D["02b_ontology"] = onto_graph
+
+
 D["03_one_to_many"] = one_to_many
 D["03_semiadditive"] = semiadditive
 
