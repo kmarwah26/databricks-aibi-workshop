@@ -18,7 +18,7 @@ CELLS = [
 | `customers`, `total_credit_limit` | `customers` (the source) | once per customer |
 | `net_revenue`, `buying_customers` | `sales` (the join) | over all of that customer's lines |
 """),
-("run", "../00_Config"),
+("run", "./_resources/config"),
 ("py", r'''
 CUSTOMER_METRICS_YAML = f"""
 version: 1.1

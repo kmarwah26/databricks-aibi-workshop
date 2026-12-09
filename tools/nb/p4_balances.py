@@ -17,7 +17,7 @@ CELLS = [
 | `range: current` | Each date's value is just that date's photo |
 | `semiadditive: last` | When a group covers several dates (a quarter, a year), return the **last** date's value |
 """),
-("run", "../00_Config"),
+("run", "./_resources/config"),
 ("py", r'''
 RECEIVABLES_YAML = f"""
 version: 1.1

@@ -13,7 +13,7 @@ CELLS = [
 
 `CLUSTER BY` tells Delta which columns to keep together (liquid clustering). `OPTIMIZE` rewrites the existing files in that order; new data is clustered as it arrives.
 """),
-("run", "../00_Config"),
+("run", "./_resources/config"),
 ("sql", r"""
 ALTER TABLE sales CLUSTER BY (order_date);
 OPTIMIZE sales;

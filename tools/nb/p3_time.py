@@ -19,7 +19,7 @@ CELLS = [
 | `rev_rolling_3m` | `range: trailing 3 month inclusive` | Last 3 months, including this one |
 | `rev_ytd` | `cumulative` by month, `current` by year | Year to date, reset every January |
 """),
-("run", "../00_Config"),
+("run", "./_resources/config"),
 ("py", r'''
 COOKBOOK_YAML = f"""
 version: 1.1

@@ -1,4 +1,4 @@
-"""AI/BI workshop shared configuration (loaded by every notebook with `%run ./00_Config`).
+"""AI/BI workshop shared configuration (loaded by every notebook with `%run ./_resources/config`).
 
 Loads the settings saved once by 01_Setup_and_Agenda from /Workspace/Users/<you>/.aibi_workshop/config.json,
 sets the current catalog/schema and provides helpers: sql, try_sql, create_metric_view, api, save_config,

@@ -7,7 +7,7 @@ Build the **Commercial Overview** dashboard for regional sales and category mana
 
 {{img:02_dashboard_design}}
 """),
-("run", "./00_Config"),
+("run", "./_resources/config"),
 ("md", """
 ---
 ## 1. Build the dashboard

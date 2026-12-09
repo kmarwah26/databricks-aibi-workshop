@@ -42,7 +42,7 @@ cfg.update({"catalog": CATALOG, "schema": SCHEMA, "warehouse_id": warehouse.id, 
 json.dump(cfg, open(CONFIG_PATH, "w"), indent=2)
 print(f"✅ {CATALOG}.{SCHEMA} · warehouse '{warehouse.name}' · settings saved")
 '''),
-("run", "./00_Config"),
+("run", "./_resources/config"),
 ("md", """
 ---
 ## 2. Build the data
@@ -50,9 +50,9 @@ print(f"✅ {CATALOG}.{SCHEMA} · warehouse '{warehouse.name}' · settings saved
 
 {{img:01_data_model}}
 """),
-("run", "./00_Datagen"),
+("run", "./_resources/datagen"),
 ("py", r'''
-staging, tables = statements(FQ)    # deterministic SQL from 00_Datagen: everyone gets the same data
+staging, tables = statements(FQ)    # deterministic SQL from _resources/datagen: everyone gets the same data
 
 for name, q in staging + tables:
     spark.sql(f"CREATE OR REPLACE TABLE {FQ}.{name} AS {q}")

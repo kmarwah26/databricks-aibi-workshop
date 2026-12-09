@@ -36,7 +36,7 @@ Run them in order.
    * **Databricks CLI:** `databricks workspace import-dir notebooks /Workspace/Shared/aibi_workshop`
    * **Git folder:** clone this repo into a Git folder and open `notebooks/`.
 
-   Keep `00_Config` and `00_Datagen` in the same folder as the other notebooks: every notebook loads them with `%run`.
+   Keep the `_resources` folder (shared `config` and `datagen`) next to the notebooks: every notebook loads it with `%run ./_resources/config`.
 2. Open **`01_Setup_and_Agenda`** on serverless compute, run the first cell, type your **catalog** in the widget at the top and run the rest. Your schema is created for you.
 3. Work through `02` → `02b` → `03` → `04` → `05`. Each notebook starts with a config cell that picks up your settings.
 
@@ -82,7 +82,8 @@ Per attendee:
 ## Repository layout
 
 ```
-notebooks/          ← import this folder: 6 workshop notebooks + 00_Config and 00_Datagen (helpers, run with %run); diagrams are embedded
+notebooks/          ← import this folder: the 6 workshop notebooks; diagrams are embedded
+  _resources/       config and datagen helpers, loaded by the notebooks with %run
 apps/sales_pulse/   sample Databricks App (Streamlit) and a databricks.yml bundle
 images/             all diagrams (SVG source + PNG)
 tools/              generators: diagrams.py → render_png.py → build_notebooks.py; notebook content lives in tools/nb/

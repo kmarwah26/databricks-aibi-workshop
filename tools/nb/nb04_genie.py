@@ -9,7 +9,7 @@ Build **one Genie Agent** on the certified metric views from `02_Metric_Views`, 
 |---|---|---|
 | **Distribuidora Brasil Analyst (<you>)** | Regional sales & supply managers | `sales_metrics`, `plan_vs_actual_metrics`, `fulfillment_metrics` (your `_<you>` views) + the trusted function `top_customers()` |
 """),
-("run", "./00_Config"),
+("run", "./_resources/config"),
 ("md", """
 ---
 ## 1. Where Genie fits

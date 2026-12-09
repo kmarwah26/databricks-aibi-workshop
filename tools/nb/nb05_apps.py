@@ -5,7 +5,7 @@ CELLS = [
 # Module 4 · Databricks Apps
 Turn the certified metrics into a tool people **act** with. You deploy *Sales Pulse*, a field-sales app that reads `sales_metrics` and captures trade-promotion and credit-review requests.
 """),
-("run", "./00_Config"),
+("run", "./_resources/config"),
 ("md", """
 ---
 ## 1. When to build an app

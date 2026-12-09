@@ -26,7 +26,7 @@ Define the business metrics of *Distribuidora Brasil* once, in Unity Catalog, an
 
 *Also used:* **BRL** = Brazilian real (R$), **DC** = distribution center (the data names them *CD …*, e.g. CD Recife), **SKU** = stock keeping unit (one product).
 """),
-("run", "./00_Config"),
+("run", "./_resources/config"),
 ("md", """
 ---
 ## 1. The business problems

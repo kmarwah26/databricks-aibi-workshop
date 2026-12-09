@@ -43,7 +43,7 @@ def cell(kind, src):
     return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": lines(src)}
 
 
-CONFIG_IMPORT = "%run ./00_Config"
+CONFIG_IMPORT = "%run ./_resources/config"
 
 # ---- how content modules (tools/nb/*.py) are combined into the 6 workshop notebooks -------------
 PARTS = [("p2_customer_grain", 1), ("p3_time", 2), ("p4_balances", 3), ("p6_performance", 4)]
@@ -145,7 +145,7 @@ def write(name, cells, raw=False):
     nb = {
         "cells": [cell(k, s if raw else retext(s)) for k, s in cells],
         "metadata": {
-            "application/vnd.databricks.v1+notebook": {"language": "python", "notebookName": name},
+            "application/vnd.databricks.v1+notebook": {"language": "python", "notebookName": os.path.basename(name)},
             "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
             "language_info": {"name": "python"},
         },
@@ -153,6 +153,7 @@ def write(name, cells, raw=False):
         "nbformat_minor": 0,
     }
     out = os.path.join(ROOT, "notebooks", name + ".ipynb")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(nb, f, indent=1)
     print(f"built {os.path.relpath(out, ROOT)}  ({len(nb['cells'])} cells, {os.path.getsize(out) // 1024} KB)")
@@ -165,16 +166,16 @@ def build_all():
         if os.path.exists(os.path.join(ROOT, "notebooks", f)):
             os.remove(os.path.join(ROOT, "notebooks", f))
     cfg = open(os.path.join(ROOT, "tools", "aibi_config.py")).read()
-    write("00_Config", [("md", "# Shared settings\nRun by every workshop notebook with `%run ./00_Config`. Don't run or edit it on its own."),
+    write("_resources/config", [("md", "# Shared settings\nRun by every workshop notebook with `%run ./_resources/config`. Don't run or edit it on its own."),
                         ("py", cfg)], raw=True)
     gen = open(os.path.join(ROOT, "tools", "nb", "_datagen.py")).read()
     body = "\n".join(("    " + l) if l.strip() else l for l in gen.splitlines())
-    write("00_Datagen", [("md", "# Synthetic data generator\nRun by `01_Setup_and_Agenda` with `%run ./00_Datagen`. Defines `statements(FQ)`."),
+    write("_resources/datagen", [("md", "# Synthetic data generator\nRun by `01_Setup_and_Agenda` with `%run ./_resources/datagen`. Defines `statements(FQ)`."),
                          ("py", "def statements(FQ):\n    \"\"\"Deterministic SQL for the Distribuidora Brasil data: (staging, final) lists of (table, query).\"\"\"\n"
                                 + body + "\n    return DATAGEN_SQL, FINAL_SQL")], raw=True)
     for name, main, extras in LAYOUT:
         if main:
-            cells = [(("py", CONFIG_IMPORT) if s.endswith("00_Config") else ("py", "%run " + s)) if k == "run" else (k, s) for k, s in load(main)]
+            cells = [(("py", CONFIG_IMPORT) if s.endswith("/config") else ("py", "%run " + s)) if k == "run" else (k, s) for k, s in load(main)]
             for e in extras:
                 label = "Facilitator appendix · " if e.startswith("f") else "📚 Appendix · "
                 cells += appendix(load(e), label)
