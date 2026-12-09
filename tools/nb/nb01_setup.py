@@ -18,7 +18,7 @@ Your **schema** is created for you and named after you (`aibi_wshp_<your user na
 import re
 USER = spark.sql("SELECT current_user()").first()[0]
 MY_SCHEMA = "aibi_wshp_" + re.sub(r"[^a-z0-9]+", "_", USER.split("@")[0].lower()).strip("_")
-dbutils.widgets.text("catalog", "main", "Catalog")
+dbutils.widgets.text("catalog", "ahi_am", "Catalog")
 print(f"👆 Enter your catalog in the widget at the top, then run the next cell.\n   Your schema will be: {MY_SCHEMA}")
 '''),
 ("py", r'''
