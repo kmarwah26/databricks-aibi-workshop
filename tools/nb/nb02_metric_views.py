@@ -435,7 +435,18 @@ SELECT 'Q1 2026 OTIF, all regions', ROUND(MEASURE(otif_rate) * 100, 1)
 FROM IDENTIFIER(fulfillment_mv) WHERE delivery_month BETWEEN DATE'2026-01-01' AND DATE'2026-03-01'
 """),
 ("md", """
-The Northeast reached about **97%** of its Q1 target, but its OTIF was about **67%**, against **84%** for the company. So the miss isn't only commercial: in February **CD Recife** lost its main carrier and its late deliveries tripled. Two metric views answered it in seconds, with no spreadsheet reconciliation.
+**The answer: it's mostly deliveries, not sales.**
+
+| Q1 2026 | Northeast | Whole company |
+|---|---|---|
+| Target attainment (sales vs. plan) | **97%**: close to target | |
+| OTIF (deliveries on time and complete) | **67%**: only 2 in 3 | **84%** |
+
+* **Sales** were nearly on plan: the Northeast sold 97% of its target.
+* **Deliveries** were the problem: only two out of three Northeast deliveries arrived on time and complete, far below the rest of the company.
+* **Why:** in February **CD Recife**, the distribution center that serves the Northeast, lost its main carrier, and its late deliveries nearly tripled.
+
+The regional director gets this from two certified views in one query, instead of reconciling spreadsheets.
 """),
 ("md", """
 ---
