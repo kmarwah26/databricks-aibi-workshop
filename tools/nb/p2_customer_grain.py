@@ -9,9 +9,9 @@ CELLS = [
 
 {{img:03_one_to_many}}
 
-**How:**
-* `source: customers`: one row per customer, so customer attributes are counted once.
-* Join `sales` with **`cardinality: one_to_many`**: one customer, many sales lines. Measures on `sales` add up each customer's lines without multiplying the customer row.
+**How:** two changes to the YAML.
+1. **Start the view from `customers`** (`source: customers`). Each row of the view is now one customer, so a customer's credit limit is counted once, however many orders they placed.
+2. **Bring in sales as a one-to-many join** (`cardinality: one_to_many`). This tells the view that one customer can have many sales lines. Revenue and other sales measures add up all of a customer's lines, and the customer's own values (like credit limit) are never repeated.
 
 | Measure | Reads from | Counted |
 |---|---|---|
