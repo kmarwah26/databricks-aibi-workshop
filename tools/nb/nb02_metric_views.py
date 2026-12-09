@@ -229,6 +229,11 @@ Select fields, wrap measures in `MEASURE()`, and `GROUP BY ALL`. (`IDENTIFIER(sa
 
 {{img:01_measure_query_time}}
 """),
+("md", """
+**Query 1 · KPIs by supplier.** Pick a field to group by (`supplier`), wrap each KPI in `MEASURE()`, filter with a normal `WHERE`. The view applies the join to `products`, the cancelled-orders filter and the margin and AOV formulas for you.
+
+*Look for:* the three suppliers sell about the same, but Mondelez's margin (about 25%) is almost twice AB InBev's (about 14%).
+"""),
 ("sql", """
 -- Net revenue, margin and AOV by supplier in 2025
 SELECT supplier, MEASURE(net_revenue) AS net_revenue, MEASURE(gross_margin_pct) AS gross_margin_pct,
@@ -237,12 +242,22 @@ FROM IDENTIFIER(sales_mv)
 WHERE order_year = 2025
 GROUP BY ALL ORDER BY net_revenue DESC
 """),
+("md", """
+**Query 2 · same view, different question.** Now by month, for beer in the Northeast. Nothing in the view changes: you just group and filter by other fields.
+
+*Look for:* beer sells most in the Brazilian summer (October to February, highest in December) and least in June and July.
+"""),
 ("sql", """
 -- Same view, different grain: monthly beer revenue in the Northeast (summer & Carnival peaks)
 SELECT order_month, MEASURE(net_revenue) AS net_revenue, MEASURE(cases_sold) AS cases
 FROM IDENTIFIER(sales_mv)
 WHERE category = 'Beer' AND region = 'Northeast' AND order_year = 2025
 GROUP BY ALL ORDER BY order_month
+"""),
+("md", """
+**Query 3 · why ratios must be computed by the view.** Averaging the margin of each PepsiCo brand is not the same as PepsiCo's margin, because big brands should weigh more. The first row does the common spreadsheet shortcut, the second asks the metric view.
+
+*Look for:* the two numbers differ. Always ask the view for the total instead of averaging its rows.
 """),
 ("sql", """
 -- Why query-time aggregation matters: averaging brand margins gives the wrong company margin
@@ -316,6 +331,11 @@ create_metric_view("plan_vs_actual_metrics", PLAN_VS_ACTUAL_YAML)
 | `joins` | Customer and product in the YAML | None: the join happens inside the source query, where any join type is allowed (here a `LEFT JOIN`, so a month with no sales still shows its target) |
 | Measures | Sums over raw line amounts | Sums over values that are **already aggregated**, which is safe because each region-month appears exactly once |
 """),
+("md", """
+**Query 4 · target attainment by region and quarter, 2026.** Actual, target and attainment come from the same view, already at the right grain, so a quarter adds up its three months correctly.
+
+*Look for:* in Q1 the Southeast and the Northeast miss their targets, while the North beats its own.
+"""),
 ("sql", """
 SELECT quarter, region, MEASURE(actual_revenue) AS actual, MEASURE(target_revenue) AS target,
        ROUND(MEASURE(attainment) * 100, 1) AS attainment_pct
@@ -380,6 +400,11 @@ create_metric_view("fulfillment_metrics", FULFILLMENT_YAML)
 
 Same table, different question: one view per business lens, instead of one view that tries to serve every team.
 """),
+("md", """
+**Query 5 · OTIF and late deliveries by distribution center, 2026.** The view only counts delivered lines and uses the delivery date for time, so the logistics team gets its own definitions without touching `sales_metrics`.
+
+*Look for:* CD Recife at the bottom: it lost its main carrier in February.
+"""),
 ("sql", """
 SELECT distribution_center, ROUND(MEASURE(otif_rate) * 100, 1) AS otif_pct, ROUND(MEASURE(late_rate) * 100, 1) AS late_pct
 FROM IDENTIFIER(fulfillment_mv)
@@ -389,13 +414,15 @@ GROUP BY ALL ORDER BY otif_pct
 ("md", """
 ---
 ## 5. Back to the business problems
-**Problem 1:** there is now exactly one 2025 net revenue, and it matches Finance's number from §1.
+**Problem 1 · one revenue number.** The same question as the Monday meeting, now asked of the certified view.
+
+*Look for:* exactly one 2025 net revenue, and it matches Finance's number from §1.
 """),
 ("sql", """
 SELECT MEASURE(net_revenue) / 1e6 AS net_revenue_2025_brl_m FROM IDENTIFIER(sales_mv) WHERE order_year = 2025
 """),
 ("md", """
-**Problem 2:** the Northeast's Q1 2026 result against target and its delivery performance, each from its certified view and each at the right grain.
+**Problem 2 · is the Northeast behind because of sales or deliveries?** One query, two certified views: target attainment from `plan_vs_actual_metrics` and OTIF from `fulfillment_metrics`, each at its own grain. The last row gives the company-wide OTIF for comparison.
 """),
 ("sql", """
 SELECT 'Q1 2026 target attainment' AS kpi, ROUND(MEASURE(attainment) * 100, 1) AS pct
