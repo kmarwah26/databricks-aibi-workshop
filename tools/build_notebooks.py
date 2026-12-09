@@ -43,7 +43,7 @@ def cell(kind, src):
     return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": lines(src)}
 
 
-CONFIG_IMPORT = "import importlib, aibi_config\nimportlib.reload(aibi_config)   # pick up the latest saved settings\nfrom aibi_config import *"
+CONFIG_IMPORT = "%run ./00_Config"
 
 # ---- how content modules (tools/nb/*.py) are combined into the 6 workshop notebooks -------------
 PARTS = [("p2_customer_grain", 1), ("p3_time", 2), ("p4_balances", 3), ("p6_performance", 4)]
@@ -120,9 +120,6 @@ def load(name):
 
 def retext(src):
     """Rename notebooks/guides to the consolidated 6-notebook layout."""
-    for old, new in [("`00_Config`", "`aibi_config`"),
-                     ("00_Config", "aibi_config")]:
-        src = src.replace(old, new)
     src = src.replace("guides/ (G01–G07)", "`02b_Metric_Views_Best_Practices`").replace("G01–G07", "Best practices 1–4")
     src = re.sub(r"`?guides/G(\d\d)_[A-Za-z0-9_]+`?", lambda m: GUIDE_LABEL[m.group(1)], src)
     src = re.sub(r"\bG(0[1-9]|1[0-2])\b", lambda m: GUIDE_LABEL[m.group(1)], src)
@@ -144,9 +141,9 @@ def appendix(cells, title_prefix):
     return out
 
 
-def write(name, cells):
+def write(name, cells, raw=False):
     nb = {
-        "cells": [cell(k, retext(s)) for k, s in cells],
+        "cells": [cell(k, s if raw else retext(s)) for k, s in cells],
         "metadata": {
             "application/vnd.databricks.v1+notebook": {"language": "python", "notebookName": name},
             "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
@@ -163,16 +160,21 @@ def write(name, cells):
 
 def build_all():
     os.makedirs(os.path.join(ROOT, "notebooks"), exist_ok=True)
-    shutil.copy(os.path.join(ROOT, "tools", "aibi_config.py"), os.path.join(ROOT, "notebooks", "aibi_config.py"))
-    # data generator as an importable helper: statements(FQ) -> (staging, tables)
+    # shared helpers as small notebooks, loaded with %run (notebooks survive .dbc/.zip import; plain .py files don't)
+    for f in ("aibi_config.py", "aibi_datagen.py"):
+        if os.path.exists(os.path.join(ROOT, "notebooks", f)):
+            os.remove(os.path.join(ROOT, "notebooks", f))
+    cfg = open(os.path.join(ROOT, "tools", "aibi_config.py")).read()
+    write("00_Config", [("md", "# Shared settings\nRun by every workshop notebook with `%run ./00_Config`. Don't run or edit it on its own."),
+                        ("py", cfg)], raw=True)
     gen = open(os.path.join(ROOT, "tools", "nb", "_datagen.py")).read()
     body = "\n".join(("    " + l) if l.strip() else l for l in gen.splitlines())
-    with open(os.path.join(ROOT, "notebooks", "aibi_datagen.py"), "w") as f:
-        f.write('"""Synthetic data for the AI/BI workshop (Distribuidora Brasil). Used by 01_Setup_and_Agenda."""\n\n'
-                "def statements(FQ):\n" + body + "\n    return DATAGEN_SQL, FINAL_SQL\n")
+    write("00_Datagen", [("md", "# Synthetic data generator\nRun by `01_Setup_and_Agenda` with `%run ./00_Datagen`. Defines `statements(FQ)`."),
+                         ("py", "def statements(FQ):\n    \"\"\"Deterministic SQL for the Distribuidora Brasil data: (staging, final) lists of (table, query).\"\"\"\n"
+                                + body + "\n    return DATAGEN_SQL, FINAL_SQL")], raw=True)
     for name, main, extras in LAYOUT:
         if main:
-            cells = [("py", CONFIG_IMPORT) if k == "run" else (k, s) for k, s in load(main)]
+            cells = [(("py", CONFIG_IMPORT) if s.endswith("00_Config") else ("py", "%run " + s)) if k == "run" else (k, s) for k, s in load(main)]
             for e in extras:
                 label = "Facilitator appendix · " if e.startswith("f") else "📚 Appendix · "
                 cells += appendix(load(e), label)

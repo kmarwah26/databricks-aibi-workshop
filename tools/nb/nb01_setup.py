@@ -59,10 +59,9 @@ print(f"✅ {CATALOG}.{SCHEMA} · warehouse '{warehouse.name}' · settings saved
 
 {{img:01_data_model}}
 """),
+("run", "./00_Datagen"),
 ("py", r'''
-import importlib, aibi_datagen
-importlib.reload(aibi_datagen)
-staging, tables = aibi_datagen.statements(FQ)    # deterministic SQL: everyone gets the same data
+staging, tables = statements(FQ)    # deterministic SQL from 00_Datagen: everyone gets the same data
 
 for name, q in staging + tables:
     spark.sql(f"CREATE OR REPLACE TABLE {FQ}.{name} AS {q}")

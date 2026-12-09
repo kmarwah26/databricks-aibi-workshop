@@ -31,11 +31,12 @@ Run them in order.
 
 ## Quick start
 
-1. **Import** the `notebooks/` folder into one workspace folder, either from the UI (*Workspace → Import*) or with the Databricks CLI:
-   ```bash
-   databricks workspace import-dir notebooks /Workspace/Shared/aibi_workshop
-   ```
-   Keep the notebooks, `aibi_config.py` and `aibi_datagen.py` together in that folder.
+1. **Import** the workshop into one workspace folder. Pick whichever is easiest; no Git integration is needed:
+   * **`.dbc` file (simplest):** download [`dist/aibi_workshop.dbc`](dist/aibi_workshop.dbc), then in the workspace go to *Workspace → (a folder) → ⋮ → Import → File* and drop the file in. It adds a folder with all eight notebooks.
+   * **Databricks CLI:** `databricks workspace import-dir notebooks /Workspace/Shared/aibi_workshop`
+   * **Git folder:** clone this repo into a Git folder and open `notebooks/`.
+
+   Keep `00_Config` and `00_Datagen` in the same folder as the other notebooks: every notebook loads them with `%run`.
 2. Open **`01_Setup_and_Agenda`** on serverless compute, run the first cell, type your **catalog** in the widget at the top and run the rest. Leave the *Schema* widget blank.
 3. Work through `02` → `02b` → `03` → `04` → `05`. Each notebook starts with a config cell that picks up your settings.
 
@@ -81,7 +82,8 @@ Per attendee:
 ## Repository layout
 
 ```
-notebooks/          ← import this folder (6 notebooks + aibi_config.py + aibi_datagen.py; diagrams are embedded)
+notebooks/          ← import this folder: 6 workshop notebooks + 00_Config and 00_Datagen (helpers, run with %run); diagrams are embedded
+dist/               aibi_workshop.dbc: the same notebooks as one file, for workspaces without Git
 apps/sales_pulse/   sample Databricks App (Streamlit) and a databricks.yml bundle
 images/             all diagrams (SVG source + PNG)
 tools/              generators: diagrams.py → render_png.py → build_notebooks.py; notebook content lives in tools/nb/
@@ -94,6 +96,8 @@ Edit the notebook content in `tools/nb/*.py` and the diagrams in `tools/diagrams
 ```bash
 python3 tools/diagrams.py && python3 tools/render_png.py && python3 tools/build_notebooks.py
 ```
+
+To refresh `dist/aibi_workshop.dbc`, import `notebooks/` into a workspace folder named `aibi_workshop` and export that folder as *DBC Archive* (`databricks workspace export <folder> --format DBC --file dist/aibi_workshop.dbc`).
 
 `render_png.py` uses headless Google Chrome; set `CHROME=/path/to/chrome` if it isn't in the default macOS location.
 
