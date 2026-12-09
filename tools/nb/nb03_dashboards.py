@@ -170,7 +170,7 @@ Add a page "Supply chain: when and where deliveries slip" using the otif dataset
 **What to look for:**
 * **CD Recife, Feb–May 2026:** the Northeast line drops from about 84% to 61% OTIF and Recife's heatmap row turns dark. Recife lost its main carrier contract; it recovers in June. This is the delivery side of Problem 2 in `02_Metric_Views`.
 * **CD Manaus, from July 2025:** a new river-route hub cuts late deliveries from about 18% to 8%. The North line climbs and the Manaus row cools.
-* **Every December:** the whole network slips with the Christmas peak (12% late against about 7%).
+* **Every December:** the whole network slips with the Christmas peak (about 12% late against 8% in other months).
 """),
 ("md", """
 ---
